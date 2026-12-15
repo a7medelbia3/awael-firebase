@@ -191,7 +191,8 @@ const pg=document.getElementById("page"),mn=document.getElementById("top");
 document.getElementById("tl").innerHTML=ts.map((t,k)=>`<a class="t" href="#teacher-${k}">${av(k)}<b>${t[0]}</b><small>${t[1].map(i=>subs[i][0]).join("، ")}</small></a>`).join("");
 function subjectView(i){const s=subs[i];return `<p><a class="back" href="#subjects">← كل المواد</a></p><h2>${s[2]} ${s[0]}</h2><p class="sub">${s[1]}، اختر مدرّسك وابدأ دروسه.</p><div class="grid">${tOf(i).map(x=>`<a class="card" href="#teacher-${x[1]}"><div class="b" style="text-align:center">${av(x[1])}<h3>${x[0][0]}</h3><small>${x[0][2]}</small><span class="btn" style="margin-top:10px">شاهد دروسه</span></div></a>`).join("")}</div>`}
 function teacherView(k){const t=ts[k],sn=t[1].map(i=>subs[i]);let j=0;return `<p><a class="back" href="#subject-${t[1][0]}">← ${sn[0][0]}</a></p><div class="th">${av(k,"width:96px;height:96px;font-size:36px;margin:0")}<div><h2 style="margin:0">${t[0]}</h2><small>${sn.map(s=>s[0]).join("، ")}</small><p style="margin:6px 0 0">${t[2]}</p></div></div><div class="st"><div><b>${sn.length*lt.length}</b>درسًا</div><div><b>${sn.length*3}</b>اختبارات</div><div><b>${sn.length*5}</b>ملفات مراجعة</div></div><h3>دروس ${t[0]}</h3>${sn.map(s=>lt.map(x=>{const n=j++;return `<div class="ls" style="cursor:default"><span>▶ ${s[0]}: ${x}</span><small>${12+(n%6)*3} دقيقة</small></div>`}).join("")).join("")}`}
-function route(){const h=location.hash;if(h==="#account"){if(typeof showAcc==="function")showAcc();return}const m=h.match(/^#(subject|teacher)-(\d+)$/);
+function route(){const h=location.hash;if(h==="#account"){if(typeof showAcc==="function")showAcc();return}
+const mc=h.match(/^#course-(.+)$/);if(mc){if(typeof window.showCourse==="function")window.showCourse(decodeURIComponent(mc[1]));return}const m=h.match(/^#(subject|teacher)-(\d+)$/);
 if(!m){if(pg.hidden)return;pg.hidden=true;mn.hidden=false;const el=h.length>1&&document.getElementById(h.slice(1));el?el.scrollIntoView():scrollTo(0,0);return}
 const i=+m[2];
 if(m[1]==="subject"&&subs[i])pg.innerHTML=subjectView(i);else if(m[1]==="teacher"&&ts[i])pg.innerHTML=teacherView(i);else{location.hash="";return}
@@ -205,7 +206,7 @@ import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, collection, g
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const S = { ready: false, user: null, prof: null, tab: "login", msg: "", t: {}, wa: "", reg: false, adm: false, codes: [], users: [], atab: "codes" };
+const S = { ready: false, user: null, prof: null, tab: "login", msg: "", t: {}, wa: "", reg: false, adm: false, codes: [], users: [], atab: "codes", courses: [], teachers: [], course: null, lessons: [], agt: "", agc: "", agr: "teacher" };
 const AR = { "auth/email-already-in-use": "هذا البريد مسجّل من قبل، جرّب تسجيل الدخول", "auth/invalid-credential": "البريد أو كلمة السر غير صحيحة", "auth/invalid-email": "البريد الإلكتروني غير صحيح", "auth/weak-password": "كلمة السر ضعيفة، استخدم 6 أحرف على الأقل", "auth/too-many-requests": "محاولات كثيرة، حاول لاحقًا", "auth/network-request-failed": "تعذّر الاتصال بالإنترنت", "auth/missing-password": "اكتب كلمة السر", "permission-denied": "تعذّر الحفظ، تأكد من نشر قواعد Firestore" };
 const err = x => x.m || AR[x.code] || "حدث خطأ، حاول مرة أخرى";
 const ROLE = { student: "طالب", parent: "ولي أمر", teacher: "معلّم" };
@@ -229,6 +230,25 @@ async function loadAdmin() {
   const c = await getDocs(collection(db, "regCodes")), u = await getDocs(collection(db, "users"));
   S.codes = c.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
   S.users = u.docs.map(d => ({ id: d.id, ...d.data() }));
+  const co = await getDocs(collection(db, "courses")), te = await getDocs(collection(db, "teachers"));
+  S.courses = co.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.order || 0) - (y.order || 0) || String(x.title).localeCompare(String(y.title)));
+  S.teachers = te.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  if (!S.agt) S.agt = (S.teachers[0] || {}).id || "";
+  if (!S.agc || !S.courses.some(c => c.id === S.agc && c.teacherId === S.agt)) S.agc = ((S.courses.find(c => c.teacherId === S.agt) || {}).id) || "";
+}
+async function loadStudentCourse() {
+  S.course = null; S.lessons = [];
+  try {
+    const code = (S.prof || {}).code; if (!code) return;
+    const rc = await getDoc(doc(db, "regCodes", code));
+    const cid = rc.exists() ? (rc.data().courseId || "") : "";
+    if (!cid) return;
+    const c = await getDoc(doc(db, "courses", cid));
+    if (!c.exists()) return;
+    S.course = { id: cid, ...c.data() };
+    const ls = await getDocs(collection(db, "courses", cid, "lessons"));
+    S.lessons = ls.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.order || 0) - (y.order || 0));
+  } catch (e) {}
 }
 async function loadProfile(uid) {
   S.adm = (await getDoc(doc(db, "admins", uid))).exists();
@@ -238,6 +258,7 @@ async function loadProfile(uid) {
     const t = await getDoc(doc(db, "teachers", uid)), w = await getDoc(doc(db, "teacherPrivate", uid));
     S.t = t.exists() ? t.data() : {}; S.wa = w.exists() ? w.data().whatsapp || "" : "";
   }
+  if (S.prof && S.prof.role === "student") await loadStudentCourse();
 }
 const soon = "<div class='fm'><b>التسجيل وإنشاء الحسابات سيتوفران قريبًا</b><p class='sub' style='margin:0'>يمكنك الآن تصفّح المواد والمدرّسين.</p><a class='btn f' href='#subjects'>تصفّح المواد</a></div>";
 const inp = (k, ph, type = "text", v = "") => `<input data-k="${k}" type="${type}" placeholder="${ph}" value="${esc(v)}">`;
@@ -265,8 +286,10 @@ function adminPanel() {
     const us = S.users.slice().sort((x, y) => String(x.role).localeCompare(y.role) || String(x.name).localeCompare(y.name));
     return h + (us.map(u => `<div class="row"><span>${esc(u.name)} — ${RL[u.role] || esc(u.role)} — ${esc(u.phone || "")}</span><button class="btn mini" data-a="delu" data-u="${u.id}">إلغاء التفعيل</button></div>`).join("") || "<p class='sub'>لا يوجد مستخدمون بعد.</p>") + "<small>«إلغاء التفعيل» يحذف بياناته من المنصة ويمنعه من استخدامها. حساب الدخول نفسه (البريد) يبقى في Firebase، ولو أعطيته كود تسجيل جديدًا يقدر يرجع.</small>";
   }
-  h += `<div class="fm"><b>كود تسجيل جديد</b><select data-k="gr"><option value="teacher">كود معلّم</option><option value="student">كود طالب</option></select>${inp("gl", "ملاحظة (اسم المعلّم أو الطالب) اختياري")}${inp("gn", "العدد (من 1 إلى 20)", "number", "1")}<button class="btn f" data-a="gen">إنشاء</button></div>`;
-  return h + (S.codes.map(c => `<div class="row"><span><span class="code">${esc(c.id)}</span> ${RL[c.role] || ""} ${esc(c.label || "")} — ${c.used ? "مستخدم" : "غير مستخدم"}</span><span><button class="btn mini" data-a="cpy" data-c="${c.id}">نسخ</button> <button class="btn mini" data-a="delc" data-c="${c.id}">حذف</button></span></div>`).join("") || "<p class='sub'>لم تنشئ أكوادًا بعد.</p>");
+  const tOpts = S.teachers.map(x => `<option value="${x.id}"${x.id === S.agt ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+  const cOpts = S.courses.filter(x => x.teacherId === S.agt).map(x => `<option value="${x.id}"${x.id === S.agc ? " selected" : ""}>${esc(x.title)}</option>`).join("");
+  h += `<div class="fm"><b>كود تسجيل جديد</b><select data-k="gr"><option value="teacher"${S.agr !== "student" ? " selected" : ""}>كود معلّم</option><option value="student"${S.agr === "student" ? " selected" : ""}>كود طالب</option></select>${S.agr === "student" ? `<small>كود الطالب مربوط بكورس واحد: اختر المعلّم ثم الكورس، والطالب يدخل هذا الكورس فقط.</small><select data-k="gt">${tOpts || '<option value="">لا يوجد معلّمون بعد</option>'}</select><select data-k="gc">${cOpts || '<option value="">لا توجد كورسات لهذا المعلّم</option>'}</select>` : ""}${inp("gl", "ملاحظة (اسم المعلّم أو الطالب) اختياري")}${inp("gn", "العدد (من 1 إلى 20)", "number", "1")}<button class="btn f" data-a="gen">إنشاء</button></div>`;
+  return h + (S.codes.map(c => `<div class="row"><span><span class="code">${esc(c.id)}</span> ${RL[c.role] || ""} ${esc(c.label || "")}${c.courseTitle ? " — كورس: " + esc(c.courseTitle) : ""} — ${c.used ? "مستخدم" : "غير مستخدم"}</span><span><button class="btn mini" data-a="cpy" data-c="${c.id}">نسخ</button> <button class="btn mini" data-a="delc" data-c="${c.id}">حذف</button></span></div>`).join("") || "<p class='sub'>لم تنشئ أكوادًا بعد.</p>");
 }
 function body() {
   let h = S.msg ? `<div class="msg">${esc(S.msg)}</div>` : "";
@@ -278,7 +301,8 @@ function body() {
   if (!S.prof) return h + complete();
   h += `<div class="row"><span>أهلًا ${esc(S.prof.name)} — حسابك: ${ROLE[S.prof.role] || ""}</span><button class="btn mini" data-a="out">تسجيل الخروج</button></div><p></p>`;
   if (S.prof.role === "teacher") return h + teacherForm();
-  return h + `<div class="fm"><b>حسابك جاهز</b><small>${esc(S.user.email)}</small><p class="sub" style="margin:0">ستظهر هنا كورساتك عند ربط حسابك بكود المعلّم.</p></div>`;
+  if (!S.course) return h + `<div class="fm"><b>حسابك جاهز</b><small>${esc(S.user.email)}</small><p class="sub" style="margin:0">لا يوجد كورس مربوط بحسابك. اطلب من الإدارة كود تسجيل لكورس معيّن.</p></div>`;
+  return h + `<div class="fm"><b>كورسك</b><div class="row"><span>${esc(S.course.title)} — ${esc(S.course.teacherName || "")}</span><a class="btn mini f" href="#course-${esc(S.course.id)}">افتح الكورس</a></div><small>${S.lessons.length} درسًا. أنت مسجّل في هذا الكورس فقط.</small></div>`;
 }
 function syncNav() {
   const lg = $("nlogin"), st = $("nstart"), me = $("nme"); if (!lg || !st || !me) return;
@@ -291,6 +315,7 @@ function syncNav() {
   }
 }
 addEventListener("resize", syncNav);
+
 function draw() {
   syncNav();
   const a = $("acc"); if (!a) return;
@@ -302,6 +327,29 @@ window.showAcc = function () {
   pg.innerHTML = '<p><a class="back" href="#top">← الرئيسية</a></p><h2>حسابي</h2><div id="acc"></div>';
   mn.hidden = true; pg.hidden = false; scrollTo(0, 0); draw();
 };
+window.showCourse = async function (id) {
+  pg.hidden = false; mn.hidden = true; scrollTo(0, 0);
+  pg.innerHTML = "<p class='sub'>جارٍ التحميل…</p>";
+  let c = null, e1 = "";
+  for (let attempt = 0; attempt < 3 && !c; attempt++) {
+    try { const d = await getDoc(doc(db, "courses", id)); if (d.exists()) c = { id, ...d.data() }; else { e1 = ""; break; } }
+    catch (e) { e1 = (e && e.code) || "error"; await new Promise(r => setTimeout(r, 700)); }
+  }
+  if (!c) {
+    pg.innerHTML = `<p><a class='back' href='#top'>← الرئيسية</a></p><div class='fm'><b>${e1 ? "تعذّر تحميل الكورس" : "هذا الكورس غير موجود"}</b>${e1 ? `<p class='sub' style='margin:0'>حاول تحديث الصفحة. (${esc(e1)})</p>` : ""}</div>`;
+    return;
+  }
+  let lessons = [], denied = false;
+  try { const ls = await getDocs(collection(db, "courses", id, "lessons")); lessons = ls.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.order || 0) - (y.order || 0)); }
+  catch (e) { denied = true; }
+  if (denied) { pg.innerHTML = `<p><a class='back' href='#top'>← الرئيسية</a></p><div class='fm'><b>هذا الكورس غير متاح لحسابك</b><p class='sub' style='margin:0'>أنت مسجّل في كورس آخر. الوصول إلى كورس مختلف يحتاج كود تسجيل خاصًا به.</p></div>`; return; }
+  pg.innerHTML = `<p><a class='back' href='#top'>← الرئيسية</a></p><h2>${esc(c.title)}</h2><p class="sub">${esc(c.teacherName || "")}${c.subject ? " — " + esc(c.subject) : ""}</p><div class="st"><div><b>${lessons.length}</b>درسًا</div><div><b>${esc(String(c.price || 0))}</b>جنيهًا</div></div>` + (lessons.map((l, i) => `<div class="ls"><span>▶ ${esc(l.title)}</span><small>الدرس ${i + 1}</small></div>`).join("") || "<p class='sub'>لا توجد دروس بعد.</p>");
+};
+pg.addEventListener("change", e => {
+  const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.k === "gt") { S.agt = t.value; S.agc = ((S.courses.find(c => c.teacherId === S.agt) || {}).id) || ""; draw(); }
+  else if (t.dataset.k === "gr") { S.agr = t.value === "student" ? "student" : "teacher"; draw(); }
+});
 pg.addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b || !db || !$("acc")) return;
   const a = b.dataset.a, g = k => (document.querySelector('#acc [data-k="' + k + '"]') || {}).value || "";
@@ -320,14 +368,18 @@ pg.addEventListener("click", async e => {
       if (!cs.exists()) throw { m: "الكود غير صحيح، تأكد منه أو اطلب كودًا جديدًا من الإدارة" };
       const cd = cs.data();
       if (cd.used) throw { m: "هذا الكود مستخدم من قبل، اطلب كودًا جديدًا من الإدارة" };
+      if (role === "student" && !cd.courseId) throw { m: "هذا الكود غير مربوط بكورس، اطلب كودًا جديدًا من الإدارة" };
       if (cd.role !== role) throw { m: "هذا الكود مخصص لـ" + (cd.role === "teacher" ? "معلّم" : "طالب") + "، وليس لحساب " + (role === "teacher" ? "معلّم" : "طالب") };
       S.reg = true;
       let made = false;
       try {
         if (a === "reg") { await createUserWithEmailAndPassword(auth, g("e").trim(), g("p")); made = true; }
         const uid0 = auth.currentUser.uid, bt = writeBatch(db);
-        bt.set(doc(db, "users", uid0), data); bt.update(doc(db, "regCodes", code), { used: true, usedBy: uid0, usedAt: Date.now() }); await bt.commit();
+        bt.set(doc(db, "users", uid0), data); bt.update(doc(db, "regCodes", code), { used: true, usedBy: uid0, usedAt: Date.now() });
+        if (role === "student") bt.set(doc(db, "courses", cd.courseId, "students", uid0), { name: data.name, phone: data.phone, grade: "", code, joinedAt: Date.now() });
+        await bt.commit();
         S.user = auth.currentUser; S.prof = data; S.ready = true;
+        if (role === "student") { S.course = null; S.lessons = []; await loadStudentCourse(); }
       } catch (e2) {
         if (made && auth.currentUser) { try { await deleteUser(auth.currentUser); } catch (x) { try { await signOut(auth); } catch (y) {} } }
         S.reg = false; S.user = null; S.ready = true;
@@ -337,9 +389,15 @@ pg.addEventListener("click", async e => {
     else if (a === "atab") { S.atab = b.dataset.t; }
     else if (a === "gen") {
       const role = g("gr") === "teacher" ? "teacher" : "student", label = g("gl").trim().slice(0, 60), n = Math.min(20, Math.max(1, +g("gn") || 1));
+      let extra = {};
+      if (role === "student") {
+        const co = S.courses.find(c => c.id === g("gc"));
+        if (!co) throw { m: "اختر كورسًا لكود الطالب أولًا" };
+        extra = { courseId: co.id, courseTitle: co.title };
+      }
       for (let i = 0; i < n; i++) {
         const code = Array.from(crypto.getRandomValues(new Uint8Array(10)), x => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[x % 31]).join("");
-        await setDoc(doc(db, "regCodes", code), { role, label, used: false, usedBy: null, usedAt: null, createdAt: Date.now() });
+        await setDoc(doc(db, "regCodes", code), { role, label, used: false, usedBy: null, usedAt: null, createdAt: Date.now(), ...extra });
       }
       await loadAdmin(); S.msg = "تم إنشاء " + n + " كود";
     } else if (a === "cpy") { await navigator.clipboard.writeText(b.dataset.c); S.msg = "تم نسخ الكود " + b.dataset.c; }

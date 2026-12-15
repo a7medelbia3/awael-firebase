@@ -39,7 +39,10 @@ service cloud.firestore {
       allow get: if true;
       allow list, delete: if isAdmin();
       allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher'] && request.resource.data.used == false
-        && request.resource.data.keys().hasOnly(['role', 'label', 'used', 'usedBy', 'usedAt', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['role', 'label', 'used', 'usedBy', 'usedAt', 'createdAt', 'courseId', 'courseTitle'])
+        && (request.resource.data.role == 'teacher'
+            || (request.resource.data.keys().hasAll(['courseId'])
+                && exists(/databases/$(db)/documents/courses/$(request.resource.data.courseId))));
       // A new user burns the code in the same batch that creates their profile (see users rules).
       allow update: if isAdmin() || (signedIn() && resource.data.used == false
         && request.resource.data.used == true && request.resource.data.usedBy == me()
@@ -113,7 +116,16 @@ service cloud.firestore {
       // Enrollment record with the data the student registered with (written by redeemStudentCode).
       match /students/{uid} {
         allow read: if signedIn() && (me() == uid || ownsCourse(c));
-        allow write: if false;
+        // Signup writes the enrollment in the same batch that creates the profile and burns the code.
+        // Impossible without an unused student code whose courseId is this course, burned by this uid.
+        allow create: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['name', 'phone', 'grade', 'code', 'joinedAt'])
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == 'student'
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
+          && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me()
+          && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'student';
+        allow update, delete: if false;
 
         // One doc per lesson watched. Teacher, the student and the linked parent can read.
         match /progress/{l} {
@@ -125,9 +137,8 @@ service cloud.firestore {
 
       // Lesson visibility: public = anyone (free preview), private = enrolled students, draft = owner only.
       match /lessons/{l} {
-        allow read: if ownsCourse(c)
-          || (courseOpen(c) && (resource.data.visibility == 'public'
-              || (resource.data.visibility == 'private' && enrolled(c))));
+        // Only the course owner, an admin, or a student enrolled in THIS course.
+        allow read: if ownsCourse(c) || (signedIn() && enrolled(c));
         allow create, update: if ownsCourse(c) && validLesson(request.resource.data);
         allow delete: if ownsCourse(c);
       }
