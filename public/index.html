@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة الأوائل — تعلّم مجانًا</title>
+<meta name="claude:search" content="صفحة رئيسية عربية لمنصة تعليمية تجريبية باسم الأوائل، فيها شرح فيديو للمواد الدراسية، وتصفّح المراحل والمواد والمدرسين، وخطوات التسجيل. التصميم فيروزي بخط عربي واضح، والأسماء والصور وهمية. تشبه مواقع التعلّم عن بُعد وبوابات الدروس المجانية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4faf9;--card:#fff;--ink:#12302d;--mut:#5b7370;--pri:#0E8C82;--pri2:#0a6b63;--soft:#d9f0ed;--line:#dbe8e6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a19;--card:#142625;--ink:#e6f4f2;--mut:#93b0ac;--pri:#26b5a9;--pri2:#1a8f85;--soft:#173532;--line:#244240;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1a19;--card:#142625;--ink:#e6f4f2;--mut:#93b0ac;--pri:#26b5a9;--pri2:#1a8f85;--soft:#173532;--line:#244240;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,Arial,sans-serif;line-height:1.7}
+a{color:inherit;text-decoration:none}
+.w{max-width:1100px;margin:auto;padding:0 18px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:18px;height:64px}
+.logo{font-weight:800;font-size:22px;color:var(--pri);margin-inline-end:auto}
+.nav a.l{color:var(--mut);font-weight:600}
+.nav a.l:hover{color:var(--pri)}
+.btn{display:inline-block;padding:10px 22px;border-radius:12px;font-weight:700;border:2px solid var(--pri);color:var(--pri);background:transparent;cursor:pointer;font-family:inherit;font-size:15px}
+.btn.f{background:var(--pri);color:#fff}
+.btn.f:hover{background:var(--pri2)}
+.btn:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+@media(max-width:760px){.nav a.l{display:none}}
+.hero{background:linear-gradient(135deg,#0a6b63,#0E8C82 60%,#27b3a6);color:#fff;padding:64px 0 72px}
+.hero .w{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.3;margin:6px 0 14px;font-weight:800}
+.hero p{font-size:18px;opacity:.95;margin:0 0 22px}
+.hero .btn{border-color:#fff;color:#fff}
+.hero .btn.f{background:#fff;color:#0a6b63}
+.tags{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.tags span{background:rgba(255,255,255,.16);padding:5px 14px;border-radius:99px;font-size:14px;font-weight:600}
+.video{aspect-ratio:16/10;border-radius:20px;background:rgba(255,255,255,.14);display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);text-align:center;padding:18px}
+.play{width:70px;height:70px;border-radius:50%;background:#fff;color:#0a6b63;display:grid;place-items:center;font-size:28px;margin:0 auto 10px}
+@media(max-width:820px){.hero .w{grid-template-columns:1fr}}
+section{padding:54px 0}
+h2{font-size:clamp(22px,3.4vw,32px);margin:0 0 8px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 28px}
+.partners{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.partners div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 22px;font-weight:700;color:var(--mut)}
+.search{display:flex;gap:10px;margin-bottom:22px}
+.search input{flex:1;padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{height:130px;display:grid;place-items:center;font-size:54px;color:#fff;position:relative}
+.thumb b{position:absolute;top:10px;inset-inline-start:10px;background:rgba(0,0,0,.35);font-size:12px;padding:2px 10px;border-radius:99px;font-weight:600}
+.card .b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{margin:0;font-size:19px}
+.card small{color:var(--mut)}
+.card .btn{margin-top:auto;text-align:center;padding:8px}
+.empty{text-align:center;color:var(--mut);padding:30px;display:none}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.n{width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--pri);display:grid;place-items:center;font-weight:800;font-size:19px;margin-bottom:10px}
+.step h3{margin:0 0 4px;font-size:18px}.step p{margin:0;color:var(--mut);font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.cta{border-radius:22px;padding:32px;background:var(--soft)}
+.cta.d{background:var(--pri);color:#fff}
+.cta.d .btn{border-color:#fff;color:#fff}
+.cta p{margin:0 0 16px}
+.teachers{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.t{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+.av{width:78px;height:78px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:28px}
+.t b{display:block}.t small{color:var(--mut)}
+.app{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.app>div{flex:1;min-width:240px}
+.stores{display:flex;gap:10px;flex-wrap:wrap}
+.qr{width:96px;height:96px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;text-align:center}
+footer{background:#0b2b28;color:#cfe5e2;padding:36px 0 24px;margin-top:20px}
+footer .w{display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px}
+footer h4{margin:0 0 8px;color:#fff}footer a{display:block;color:#9fc4bf;margin:3px 0}
+footer .c{grid-column:1/-1;border-top:1px solid #1d4a45;padding-top:14px;font-size:14px;color:#8fb5b0}
+@media(max-width:700px){footer .w{grid-template-columns:1fr}}
+.back{color:var(--pri);font-weight:700}
+.th{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0 20px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.st div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;color:var(--mut)}
+.st b{display:block;font-size:24px;color:var(--pri)}
+.ls{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;cursor:pointer}
+.ls.ok{background:var(--soft);border-color:var(--pri)}
+.ls.ok span::after{content:" ✓ تمت المشاهدة";color:var(--pri);font-size:13px}
+a.t:hover,a.card:hover{border-color:var(--pri)}
+#page{padding-top:30px;padding-bottom:50px;min-height:60vh}
+.fm{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
+.fm input{padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px}
+.mini{padding:3px 10px;font-size:13px;border-radius:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.msg{background:var(--soft);padding:10px 14px;border-radius:12px;margin-bottom:14px}
+.cth{width:100%;height:120px;object-fit:cover;border-radius:12px;background:var(--soft)}
+video{width:100%;border-radius:14px;background:#000}
+.code{font-family:monospace;background:var(--soft);padding:2px 10px;border-radius:8px;letter-spacing:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="w nav">
+<a class="logo" href="#top">🎓 الأوائل</a>
+<a class="l" href="#top">الرئيسية</a><a class="l" href="#subjects">المواد</a><a class="l" href="#teachers">المدرّسون</a><a class="l" href="#how">كيف نبدأ؟</a>
+<a class="btn" href="#account">تسجيل الدخول</a><a class="btn f" href="#account">ابدأ الآن</a>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="w">
+<div>
+<span>ذاكر، افهم، تفوّق.</span>
+<h1>تعلّم في أي وقت ومكان مع الأوائل</h1>
+<p>منهجك كله مشروح بالفيديو مع نخبة من المدرّسين، لكل المراحل الدراسية.</p>
+<a class="btn f" href="#subjects">ابدأ المذاكرة الآن</a>
+<a class="btn" href="#how">شاهد الفيديو الإرشادي</a>
+<div class="tags"><span>شرح بالفيديو</span><span>اختبارات وتدريبات</span><span>متابعة التقدّم</span></div>
+</div>
+<div class="video"><div><div class="play">▶</div><b>كيف تبدأ على الأوائل؟</b><br><small>فيديو توضيحي (صورة وهمية) · 01:06</small></div></div>
+</div></div>
+
+<section><div class="w">
+<h2 style="text-align:center">بالتعاون مع جهات تعليمية (أسماء وهمية)</h2>
+<p class="sub" style="text-align:center">استبدل هذه الأسماء بشركائك الحقيقيين.</p>
+<div class="partners"><div>جهة تعليمية أ</div><div>إدارة تعليمية ب</div><div>مؤسسة تنمية ج</div><div>جمعية د</div></div>
+</div></section>
+
+<section id="subjects" style="padding-top:10px"><div class="w">
+<h2>اختر مرحلتك وصفّك، وستجد منهجك مرتّبًا</h2>
+<p class="sub">ابحث عن مادة أو مدرّس.</p>
+<div class="search"><input id="q" type="search" placeholder="ابحث عن مادة..." aria-label="بحث"></div>
+<div class="grid" id="grid"></div>
+<p class="empty" id="empty">لا توجد مادة بهذا الاسم. جرّب كلمة أخرى.</p>
+</div></section>
+
+<section id="how" style="padding-top:10px"><div class="w">
+<h2>أربع خطوات وتبدأ رحلتك التعليمية</h2>
+<p class="sub">من التسجيل حتى أول درس في دقيقة واحدة.</p>
+<div class="steps">
+<div class="step"><div class="n">١</div><h3>أنشئ حسابك</h3><p>سجّل ببياناتك وفعّل حسابك برمز يصلك على الموبايل.</p></div>
+<div class="step"><div class="n">٢</div><h3>اختر مرحلتك</h3><p>حدّد المرحلة والصف ليظهر لك المحتوى المناسب.</p></div>
+<div class="step"><div class="n">٣</div><h3>اشترك</h3><p>اختر المادة أو الحصص واشترك بخطوة واحدة.</p></div>
+<div class="step"><div class="n">٤</div><h3>ابدأ التعلّم</h3><p>شاهد الدروس، وحلّ التدريبات، وتابع تقدّمك.</p></div>
+</div>
+</div></section>
+
+<section style="padding-top:10px"><div class="w two">
+<div class="cta"><h2>لأولياء الأمور</h2><p>تابع الدروس التي أنهاها ابنك ونتائج تدريباته أولًا بأول.</p><a class="btn f" href="#how">سجّل ابنك</a></div>
+<div class="cta d"><h2>للمدرّسين</h2><p>ارفع دروسك بالفيديو وتابع مشاهدات طلابك وتقدّمهم.</p><a class="btn" href="#how">سجّل كمدرّس</a></div>
+</div></section>
+
+<section id="teachers" style="padding-top:10px"><div class="w">
+<h2>تعلّم من مدرّسين يراجع محتواهم فريق متخصص</h2>
+<p class="sub">أسماء تجريبية.</p>
+<div class="teachers" id="tl"></div>
+</div></section>
+
+<section style="padding-top:10px"><div class="w"><div class="app">
+<div><h2>ذاكر من موبايلك</h2><p class="sub" style="margin:0 0 14px">دروسك وتدريباتك معك في أي مكان، بنفس الحساب.</p>
+<div class="stores"><a class="btn f" href="#top">App Store</a><a class="btn" href="#top">Google Play</a></div></div>
+<div class="qr">QR<br>وهمي</div>
+</div></div></section>
+</main>
+
+<main id="page" class="w" hidden></main>
+
+<footer><div class="w">
+<div><h4>🎓 الأوائل</h4><p>منصة تعليمية تجريبية بأسماء وصور وهمية، جاهزة لتخصيصها.</p></div>
+<div><h4>تصفّح</h4><a href="#subjects">المواد</a><a href="#teachers">المدرّسون</a><a href="#how">كيف نبدأ؟</a></div>
+<div><h4>حسابك</h4><a href="#how">تسجيل الدخول</a><a href="#how">إنشاء حساب</a><a href="#top">سياسة الخصوصية</a></div>
+<div class="c">© 2026 الأوائل. نموذج تصميم تجريبي.</div>
+</div></footer>
+
+<script>
+const subs=[["اللغة العربية","الصف الأول الثانوي","📖","#0E8C82",22],["اللغة الإنجليزية","الصف الخامس","🔤","#2563a8",56],["الرياضيات","الصف الثالث الإعدادي","➗","#b8541c",40],["الأحياء","الصف الثاني الثانوي","🧬","#2f8a3e",31],["الفيزياء","الصف الثالث الثانوي","⚛️","#7a3fb0",36],["التاريخ","الصف الثاني الثانوي","🏛️","#a8742a",32],["الجغرافيا","الصف الثالث الثانوي","🌍","#1b7f9e",24],["البرمجة","المرحلة الثانوية","💻","#c23b5a",18]];
+const ts=[["سامي عادل",[2],"معلّم رياضيات بخبرة 12 سنة، يبسّط المسائل بخطوات واضحة."],["منى فؤاد",[0],"مدرّسة لغة عربية، تهتم بالنحو والبلاغة والتعبير."],["هشام كمال",[4],"مدرّس فيزياء يشرح الفكرة بتجارب وأمثلة من الحياة."],["ليلى حسن",[1],"مدرّسة لغة إنجليزية، تركّز على المحادثة والقواعد."],["عمر ناجي",[7],"مهندس برمجيات يعلّم الأساسيات بمشاريع صغيرة."],["نادية صالح",[3],"مدرّسة أحياء، تشرح بالرسومات والمخططات."],["يوسف رمزي",[2],"مدرّس رياضيات متخصص في التدريب على الامتحانات."],["كريم أمين",[5,6],"مدرّس تاريخ وجغرافيا بأسلوب القصة والخرائط."],["هالة مصطفى",[0],"مدرّسة لغة عربية، متخصصة في القراءة والنصوص."],["أحمد وليد",[1],"مدرّس إنجليزية يركّز على المفردات والكتابة."]];
+const cols=["#0E8C82","#2563a8","#b8541c","#7a3fb0","#c23b5a"];
+const g=document.getElementById("grid"),e=document.getElementById("empty");
+function draw(f){g.innerHTML="";let n=0;subs.forEach((s,i)=>{if(f&&!s[0].includes(f))return;n++;
+g.insertAdjacentHTML("beforeend",`<div class="card"><div class="thumb" style="background:linear-gradient(135deg,${s[3]},${s[3]}aa)">${s[2]}<b>${s[4]} درسًا</b></div><div class="b"><small>${s[1]}</small><h3>${s[0]}</h3><small>${tOf(i).map(x=>x[0][0]).join("، ")}</small><small>${tOf(i).length} مدرّسين تختار منهم</small><a class="btn" href="#subject-${i}">ابدأ المادة</a></div></div>`)});
+e.style.display=n?"none":"block"}
+draw("");
+document.getElementById("q").addEventListener("input",x=>draw(x.target.value.trim()));
+function tOf(i){return ts.map((t,k)=>[t,k]).filter(x=>x[0][1].includes(i))}
+function av(k,s){return `<div class="av" style="background:${cols[k%5]};${s||""}">${ts[k][0][0]}</div>`}
+const lt=["مقدمة المنهج","الوحدة الأولى","الوحدة الثانية","مراجعة منتصف الفصل","الوحدة الثالثة","المراجعة النهائية"];
+const done=new Set(),pg=document.getElementById("page"),mn=document.getElementById("top");
+document.getElementById("tl").innerHTML=ts.map((t,k)=>`<a class="t" href="#teacher-${k}">${av(k)}<b>${t[0]}</b><small>${t[1].map(i=>subs[i][0]).join("، ")}</small></a>`).join("");
+function subjectView(i){const s=subs[i];return `<p><a class="back" href="#subjects">← كل المواد</a></p><h2>${s[2]} ${s[0]}</h2><p class="sub">${s[1]}، اختر مدرّسك وابدأ دروسه.</p><div class="grid">${tOf(i).map(x=>`<a class="card" href="#teacher-${x[1]}"><div class="b" style="text-align:center">${av(x[1])}<h3>${x[0][0]}</h3><small>${x[0][2]}</small><span class="btn" style="margin-top:10px">شاهد دروسه</span></div></a>`).join("")}</div>`}
+function teacherView(k){const t=ts[k],sn=t[1].map(i=>subs[i]);let j=0;return `<p><a class="back" href="#subject-${t[1][0]}">← ${sn[0][0]}</a></p><div class="th">${av(k,"width:96px;height:96px;font-size:36px;margin:0")}<div><h2 style="margin:0">${t[0]}</h2><small>${sn.map(s=>s[0]).join("، ")}</small><p style="margin:6px 0 0">${t[2]}</p></div></div><div class="st"><div><b>${sn.length*lt.length}</b>درسًا</div><div><b>${sn.length*3}</b>اختبارات</div><div><b>${sn.length*5}</b>ملفات مراجعة</div></div><h3>دروس ${t[0]}</h3>${sn.map(s=>lt.map(x=>{const n=j++;return `<button class="ls${done.has(k+"-"+n)?" ok":""}" data-d="${k}-${n}"><span>▶ ${s[0]}: ${x}</span><small>${12+(n%6)*3} دقيقة</small></button>`}).join("")).join("")}`}
+function route(){const h=location.hash;if(h==="#account"){if(typeof showAcc==="function")showAcc();return}const m=h.match(/^#(subject|teacher)-(\d+)$/);
+if(!m){if(pg.hidden)return;pg.hidden=true;mn.hidden=false;const el=h.length>1&&document.getElementById(h.slice(1));el?el.scrollIntoView():scrollTo(0,0);return}
+const i=+m[2];
+if(m[1]==="subject"&&subs[i])pg.innerHTML=subjectView(i);else if(m[1]==="teacher"&&ts[i])pg.innerHTML=teacherView(i);else{location.hash="";return}
+mn.hidden=true;pg.hidden=false;scrollTo(0,0)}
+pg.addEventListener("click",e=>{const b=e.target.closest(".ls");if(!b)return;const d=b.dataset.d;done.has(d)?done.delete(d):done.add(d);b.classList.toggle("ok")});
+addEventListener("hashchange",route);route();
+</script>
+<script>
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={on:0,off:0,courses:[],acct:undefined,enr:[],codes:{},msg:"",play:null,uid:null,edit:false};
+let DB=null,AS=null,US=null;
+const money=p=>+p>0?p+" ج.م":"مجاني";
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t.trim().toUpperCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function startDb(){
+if(S.on)return;S.on=1;
+try{US=await claude.use("user");DB=await claude.use("db");AS=await claude.use("assets")}catch(e){}
+if(!DB||!US){S.off=1;draw2();return}
+S.uid=await US.id();S.edit=await US.canEdit();
+const er=()=>{};
+DB.collection("courses").orderBy("order").onSnapshot(s=>{S.courses=s.docs.map(d=>Object.assign({id:d.id},d.data()));draw2()},er);
+DB.doc("accounts/"+S.uid).onSnapshot(s=>{S.acct=s.exists?s.data():null;draw2()},er);
+DB.doc("enrollments/"+S.uid).onSnapshot(s=>{S.enr=s.exists?(s.data().ids||[]):[];draw2()},er);
+if(S.edit)DB.collection("codes").onSnapshot(s=>{S.codes={};s.docs.forEach(d=>S.codes[d.id]=d.data().code);draw2()},er);
+}
+function showAcc(){pg.innerHTML='<p><a class="back" href="#top">← الرئيسية</a></p><h2>حسابي</h2><div id="acc"></div>';mn.hidden=true;pg.hidden=false;scrollTo(0,0);draw2();startDb()}
+function draw2(){const a=document.getElementById("acc");if(!a)return;
+const f=document.activeElement;if(a.contains(f)&&/INPUT|SELECT/.test(f.tagName))return;
+const v={};a.querySelectorAll("[data-k]").forEach(e=>v[e.dataset.k]=e.value);
+a.innerHTML=accBody();
+a.querySelectorAll("[data-k]").forEach(e=>{if(v[e.dataset.k]!=null)e.value=v[e.dataset.k]})}
+function courseView(c){return `<div class="fm"><b>${esc(c.title)}</b><small>${esc(c.teacherName)}</small>${S.play&&S.play.c===c.id?`<video controls src="${esc(S.play.u)}"></video>`:""}${(c.videos||[]).map((v,i)=>`<button class="ls" data-a="play" data-i="${c.id}" data-j="${i}"><span>▶ ${i+1}. ${esc(v.title)}</span></button>`).join("")||"<small>لم تُرفع دروس بعد.</small>"}</div>`}
+function accBody(){
+let h=S.msg?`<div class="msg">${esc(S.msg)}</div>`:"";
+if(S.off)return h+"<p>الحسابات تعمل فقط لمن سجّل دخوله في claude.ai وله صلاحية فتح هذه الصفحة.</p>";
+if(S.acct===undefined)return "<p>جارٍ التحميل…</p>";
+if(!S.acct)return h+`<div class="fm"><b>أنشئ حسابك</b><input data-k="n" placeholder="الاسم"><button class="btn f" data-a="reg" data-r="student">أنا طالب</button>${S.edit?'<button class="btn" data-a="reg" data-r="teacher">أنا معلّم</button>':"<small>حساب المعلّم يتطلب صلاحية محرّر على الصفحة.</small>"}</div>`;
+const a=S.acct,T=a.role==="teacher";
+h+=`<p>أهلًا ${esc(a.name)}، حسابك: ${T?"معلّم":"طالب"}</p>`;
+if(T){
+if(!S.edit)return h+"<p>صلاحية المعلّم تتطلب أن تكون محرّرًا على الصفحة.</p>";
+h+=`<div class="fm"><b>كورس جديد</b><input data-k="t" placeholder="عنوان الكورس"><input data-k="p" type="number" min="0" placeholder="السعر بالجنيه (0 = مجاني)"><label><small>الصورة المصغّرة</small><input id="thf" type="file" accept="image/*"></label><button class="btn f" data-a="newc">إنشاء الكورس</button></div><h3>كورساتي</h3>`;
+const mine=S.courses.filter(c=>c.teacherId===S.uid);
+h+=mine.map(c=>`<div class="fm">${c.thumb?`<img class="cth" src="${esc(c.thumb)}" alt="">`:""}<div class="row"><b>${esc(c.title)} — ${money(c.price)}</b><span>كود الطلاب: <span class="code">${esc(S.codes[c.id]||"")}</span></span></div><div class="row"><span>ترتيب الكورس</span><span><button class="btn mini" data-a="cup" data-i="${c.id}">▲</button> <button class="btn mini" data-a="cdn" data-i="${c.id}">▼</button> <button class="btn mini" data-a="cdel" data-i="${c.id}">حذف الكورس</button></span></div>${(c.videos||[]).map((v,j)=>`<div class="row"><span>${j+1}. ${esc(v.title)}</span><span><button class="btn mini" data-a="vup" data-i="${c.id}" data-j="${j}">▲</button> <button class="btn mini" data-a="vdn" data-i="${c.id}" data-j="${j}">▼</button> <button class="btn mini" data-a="vdel" data-i="${c.id}" data-j="${j}">حذف</button></span></div>`).join("")}<input data-k="vt-${c.id}" placeholder="عنوان الدرس"><input id="vf-${c.id}" type="file" accept="video/*"><button class="btn f" data-a="addv" data-i="${c.id}">رفع الدرس</button></div>`).join("")||"<p class='sub'>لم تنشئ كورسات بعد.</p>";
+return h}
+h+=`<div class="fm"><b>لديك كود من المعلّم؟</b><input data-k="c" placeholder="أدخل كود الكورس"><button class="btn f" data-a="enroll">تفعيل الكورس</button></div><h3>كورساتي</h3>`;
+const mine=S.courses.filter(c=>S.enr.includes(c.id));
+h+=(mine.map(courseView).join("")||"<p class='sub'>لا توجد كورسات مفعّلة بعد.</p>")+"<h3>كل الكورسات</h3><div class='grid'>";
+h+=S.courses.map(c=>`<div class="card">${c.thumb?`<img class="cth" src="${esc(c.thumb)}" alt="">`:""}<div class="b"><h3>${esc(c.title)}</h3><small>${esc(c.teacherName)} · ${money(c.price)}</small><small>${S.enr.includes(c.id)?"✓ مفعّل لك":"يلزمك كود من المعلّم"}</small></div></div>`).join("")+"</div>";
+return h}
+document.getElementById("page").addEventListener("click",async e=>{
+const b=e.target.closest("[data-a]");if(!b||!DB)return;
+const a=b.dataset.a,i=b.dataset.i,j=+b.dataset.j,g=k=>(document.querySelector('#acc [data-k="'+k+'"]')||{}).value||"",C=id=>S.courses.find(c=>c.id===id);
+const up=async(id,vs)=>{await DB.doc("courses/"+id).update({videos:vs})};
+try{S.msg="";b.disabled=true;
+if(a==="reg"){const n=g("n").trim();if(!n)throw Error("اكتب اسمك");await DB.doc("accounts/"+S.uid).set({name:n,role:b.dataset.r})}
+else if(a==="play"){S.play={c:i,u:C(i).videos[j].url}}
+else if(a==="enroll"){const c0=g("c").trim();if(!c0)throw Error("أدخل الكود");const h=await sha(c0),c=S.courses.find(c=>c.hash===h);if(!c)throw Error("الكود غير صحيح");await DB.doc("enrollments/"+S.uid).set({ids:[...new Set(S.enr.concat(c.id))]});S.msg="تم تفعيل: "+c.title}
+else if(a==="newc"){const t=g("t").trim();if(!t)throw Error("اكتب عنوان الكورس");let th="";const f=document.getElementById("thf").files[0];if(f){if(!AS)throw Error("رفع الملفات يتطلب صلاحية محرّر");th=(await AS.upload(f)).url}
+const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[x%31]).join(""),r=DB.collection("courses").doc();
+await r.set({teacherId:S.uid,teacherName:S.acct.name,title:t,price:+g("p")||0,thumb:th,order:Date.now(),hash:await sha(code),videos:[]});await DB.doc("codes/"+r.id).set({code});S.msg="تم إنشاء الكورس. كود الطلاب: "+code}
+else if(a==="cdel"){await DB.doc("courses/"+i).delete();await DB.doc("codes/"+i).delete()}
+else if(a==="cup"||a==="cdn"){const m=S.courses.filter(c=>c.teacherId===S.uid),k=m.findIndex(c=>c.id===i),o=m[k+(a==="cup"?-1:1)];if(o){const x=C(i).order,y=o.order;await DB.doc("courses/"+i).update({order:y});await DB.doc("courses/"+o.id).update({order:x})}}
+else if(a==="addv"){const t=g("vt-"+i).trim(),f=document.getElementById("vf-"+i).files[0];if(!t||!f)throw Error("اكتب عنوان الدرس واختر ملف الفيديو");if(!AS)throw Error("رفع الملفات يتطلب صلاحية محرّر");const r=await AS.upload(f);await up(i,(C(i).videos||[]).concat({title:t,url:r.url,aid:r.id}))}
+else if(a==="vdel"){const vs=(C(i).videos||[]).slice(),[d]=vs.splice(j,1);await up(i,vs);try{if(AS&&d.aid)await AS.delete(d.aid)}catch(x){}}
+else if(a==="vup"||a==="vdn"){const vs=(C(i).videos||[]).slice(),k=j+(a==="vup"?-1:1);if(k>=0&&k<vs.length){[vs[j],vs[k]]=[vs[k],vs[j]];await up(i,vs)}}
+}catch(x){S.msg="تعذّر التنفيذ: "+(x.message||x.code||"خطأ")}
+b.disabled=false;draw2()});
+route();
+</script>
+</body>
+</html>
