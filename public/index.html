@@ -106,7 +106,7 @@ video{width:100%;border-radius:14px;background:#000}
 <header><div class="w nav">
 <a class="logo" href="#top">🎓 الأوائل</a>
 <a class="l" href="#top">الرئيسية</a><a class="l" href="#subjects">المواد</a><a class="l" href="#teachers">المدرّسون</a><a class="l" href="#how">كيف نبدأ؟</a>
-<a class="btn" href="#account">تسجيل الدخول</a><a class="btn f" href="#account">ابدأ الآن</a>
+<a class="btn" id="nlogin" href="#account">تسجيل الدخول</a><a class="btn f" id="nstart" href="#account">ابدأ الآن</a><a class="btn f" id="nme" href="#account" hidden>حسابي</a>
 </div></header>
 
 <main id="top">
@@ -280,7 +280,19 @@ function body() {
   if (S.prof.role === "teacher") return h + teacherForm();
   return h + `<div class="fm"><b>حسابك جاهز</b><small>${esc(S.user.email)}</small><p class="sub" style="margin:0">ستظهر هنا كورساتك عند ربط حسابك بكود المعلّم.</p></div>`;
 }
+function syncNav() {
+  const lg = $("nlogin"), st = $("nstart"), me = $("nme"); if (!lg || !st || !me) return;
+  const ready = S.ready || !auth;
+  const on = ready && !!(S.user && S.prof);
+  lg.hidden = !ready || on; st.hidden = !ready || on; me.hidden = !on;
+  if (on) {
+    const nm = String(S.prof.name || "").trim();
+    me.textContent = nm && innerWidth >= 380 ? "حسابي · " + nm.split(/\s+/).slice(0, 2).join(" ") : "حسابي";
+  }
+}
+addEventListener("resize", syncNav);
 function draw() {
+  syncNav();
   const a = $("acc"); if (!a) return;
   const v = {}; a.querySelectorAll("[data-k]").forEach(e => v[e.dataset.k] = e.value);
   a.innerHTML = body();
