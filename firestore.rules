@@ -35,7 +35,9 @@ service cloud.firestore {
 
     // Registration codes issued from the admin panel. The doc id IS the code.
     match /regCodes/{code} {
-      allow read, delete: if isAdmin();
+      // The signup form reads one code by its exact ID before creating the account (single-doc get, never a list).
+      allow get: if true;
+      allow list, delete: if isAdmin();
       allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher'] && request.resource.data.used == false
         && request.resource.data.keys().hasOnly(['role', 'label', 'used', 'usedBy', 'usedAt', 'createdAt']);
       // A new user burns the code in the same batch that creates their profile (see users rules).

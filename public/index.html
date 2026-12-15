@@ -84,7 +84,6 @@ footer .c{grid-column:1/-1;border-top:1px solid #1d4a45;padding-top:14px;font-si
 .st b{display:block;font-size:24px;color:var(--pri)}
 .ls{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;margin-bottom:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;cursor:pointer}
 .ls.ok{background:var(--soft);border-color:var(--pri)}
-.ls.ok span::after{content:" ✓ تمت المشاهدة";color:var(--pri);font-size:13px}
 a.t:hover,a.card:hover{border-color:var(--pri)}
 #page{padding-top:30px;padding-bottom:50px;min-height:60vh}
 .fm{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
@@ -99,6 +98,8 @@ video{width:100%;border-radius:14px;background:#000}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .t .av{display:grid}
 [hidden]{display:none!important}
+@media(max-width:430px){.nav{gap:8px;height:56px}.nav .logo{font-size:18px}.nav .btn{padding:8px 12px;font-size:13px;white-space:nowrap;line-height:1.25}}
+@media(max-width:360px){.nav .logo{font-size:16px}.nav .btn{padding:7px 10px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -186,21 +187,20 @@ document.getElementById("q").addEventListener("input",x=>draw(x.target.value.tri
 function tOf(i){return ts.map((t,k)=>[t,k]).filter(x=>x[0][1].includes(i))}
 function av(k,s){return `<div class="av" style="background:${cols[k%5]};${s||""}">${ts[k][0][0]}</div>`}
 const lt=["مقدمة المنهج","الوحدة الأولى","الوحدة الثانية","مراجعة منتصف الفصل","الوحدة الثالثة","المراجعة النهائية"];
-const done=new Set(),pg=document.getElementById("page"),mn=document.getElementById("top");
+const pg=document.getElementById("page"),mn=document.getElementById("top");
 document.getElementById("tl").innerHTML=ts.map((t,k)=>`<a class="t" href="#teacher-${k}">${av(k)}<b>${t[0]}</b><small>${t[1].map(i=>subs[i][0]).join("، ")}</small></a>`).join("");
 function subjectView(i){const s=subs[i];return `<p><a class="back" href="#subjects">← كل المواد</a></p><h2>${s[2]} ${s[0]}</h2><p class="sub">${s[1]}، اختر مدرّسك وابدأ دروسه.</p><div class="grid">${tOf(i).map(x=>`<a class="card" href="#teacher-${x[1]}"><div class="b" style="text-align:center">${av(x[1])}<h3>${x[0][0]}</h3><small>${x[0][2]}</small><span class="btn" style="margin-top:10px">شاهد دروسه</span></div></a>`).join("")}</div>`}
-function teacherView(k){const t=ts[k],sn=t[1].map(i=>subs[i]);let j=0;return `<p><a class="back" href="#subject-${t[1][0]}">← ${sn[0][0]}</a></p><div class="th">${av(k,"width:96px;height:96px;font-size:36px;margin:0")}<div><h2 style="margin:0">${t[0]}</h2><small>${sn.map(s=>s[0]).join("، ")}</small><p style="margin:6px 0 0">${t[2]}</p></div></div><div class="st"><div><b>${sn.length*lt.length}</b>درسًا</div><div><b>${sn.length*3}</b>اختبارات</div><div><b>${sn.length*5}</b>ملفات مراجعة</div></div><h3>دروس ${t[0]}</h3>${sn.map(s=>lt.map(x=>{const n=j++;return `<button class="ls${done.has(k+"-"+n)?" ok":""}" data-d="${k}-${n}"><span>▶ ${s[0]}: ${x}</span><small>${12+(n%6)*3} دقيقة</small></button>`}).join("")).join("")}`}
+function teacherView(k){const t=ts[k],sn=t[1].map(i=>subs[i]);let j=0;return `<p><a class="back" href="#subject-${t[1][0]}">← ${sn[0][0]}</a></p><div class="th">${av(k,"width:96px;height:96px;font-size:36px;margin:0")}<div><h2 style="margin:0">${t[0]}</h2><small>${sn.map(s=>s[0]).join("، ")}</small><p style="margin:6px 0 0">${t[2]}</p></div></div><div class="st"><div><b>${sn.length*lt.length}</b>درسًا</div><div><b>${sn.length*3}</b>اختبارات</div><div><b>${sn.length*5}</b>ملفات مراجعة</div></div><h3>دروس ${t[0]}</h3>${sn.map(s=>lt.map(x=>{const n=j++;return `<div class="ls" style="cursor:default"><span>▶ ${s[0]}: ${x}</span><small>${12+(n%6)*3} دقيقة</small></div>`}).join("")).join("")}`}
 function route(){const h=location.hash;if(h==="#account"){if(typeof showAcc==="function")showAcc();return}const m=h.match(/^#(subject|teacher)-(\d+)$/);
 if(!m){if(pg.hidden)return;pg.hidden=true;mn.hidden=false;const el=h.length>1&&document.getElementById(h.slice(1));el?el.scrollIntoView():scrollTo(0,0);return}
 const i=+m[2];
 if(m[1]==="subject"&&subs[i])pg.innerHTML=subjectView(i);else if(m[1]==="teacher"&&ts[i])pg.innerHTML=teacherView(i);else{location.hash="";return}
 mn.hidden=true;pg.hidden=false;scrollTo(0,0)}
-pg.addEventListener("click",e=>{const b=e.target.closest(".ls");if(!b)return;const d=b.dataset.d;done.has(d)?done.delete(d):done.add(d);b.classList.toggle("ok")});
 addEventListener("hashchange",route);route();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
@@ -213,8 +213,11 @@ const ROLE = { student: "طالب", parent: "ولي أمر", teacher: "معلّ�
 let cfg = null, auth = null, db = null;
 try { cfg = (await import("./firebase-config.js")).firebaseConfig; } catch (e) {}
 if (cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey)) {
-  const app = initializeApp(cfg); auth = getAuth(app); db = getFirestore(app);
+  const app = initializeApp(cfg); db = getFirestore(app);
+  try { auth = initializeAuth(app, { persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence] }); }
+  catch (e) { auth = getAuth(app); }
   auth.languageCode = "ar";
+  setTimeout(() => { if (!S.ready) { S.ready = true; S.retry = true; draw(); } }, 10000);
   onAuthStateChanged(auth, async u => {
     if (S.reg) return;
     S.user = u; S.prof = null; S.t = {}; S.wa = ""; S.adm = false;
@@ -247,7 +250,7 @@ function authForms() {
   return h + `<div class="fm"><select data-k="r"><option value="student">أنا طالب</option><option value="teacher">أنا معلّم</option></select>${inp("c", "كود التسجيل الذي أعطته لك الإدارة")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}${inp("e", "البريد الإلكتروني", "email")}${inp("p", "كلمة السر (6 أحرف على الأقل)", "password")}<button class="btn f" data-a="reg">إنشاء الحساب</button><small>الكود تحصل عليه من إدارة المنصة، ولكل كود نوع (طالب أو معلّم) ويُستخدم مرة واحدة.</small></div>`;
 }
 function complete() {
-  return `<div class="fm"><b>أكمل بيانات حسابك</b><select data-k="r"><option value="student">طالب</option><option value="teacher">معلّم</option></select>${inp("c", "كود التسجيل الذي أعطته لك الإدارة")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}<button class="btn f" data-a="comp">حفظ</button></div>`;
+  return `<div class="fm"><b>أكمل بيانات حسابك</b><select data-k="r"><option value="student">طالب</option><option value="teacher">معلّم</option></select>${inp("c", "كود التسجيل الذي أعطته لك الإدارة")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}<button class="btn f" data-a="comp">حفظ</button><button class="btn" data-a="out">تسجيل الخروج</button></div>`;
 }
 function teacherForm() {
   const t = S.t || {}, nm = t.name || S.prof.name, ok = /^https:\/\//.test(t.photoUrl || "");
@@ -260,15 +263,16 @@ function adminPanel() {
   let h = `<div class="row"><span>لوحة الإدارة</span><button class="btn mini" data-a="out">تسجيل الخروج</button></div><p></p><div class="tabs">${tb("codes", "أكواد التسجيل")}${tb("users", "المستخدمون")}</div>`;
   if (S.atab === "users") {
     const us = S.users.slice().sort((x, y) => String(x.role).localeCompare(y.role) || String(x.name).localeCompare(y.name));
-    return h + (us.map(u => `<div class="row"><span>${esc(u.name)} — ${RL[u.role] || esc(u.role)} — ${esc(u.phone || "")}</span><button class="btn mini" data-a="delu" data-u="${u.id}">سحب الحساب</button></div>`).join("") || "<p class='sub'>لا يوجد مستخدمون بعد.</p>") + "<small>«سحب الحساب» يحذف بياناته من المنصة، ولن يدخل مرة أخرى إلا بكود جديد.</small>";
+    return h + (us.map(u => `<div class="row"><span>${esc(u.name)} — ${RL[u.role] || esc(u.role)} — ${esc(u.phone || "")}</span><button class="btn mini" data-a="delu" data-u="${u.id}">إلغاء التفعيل</button></div>`).join("") || "<p class='sub'>لا يوجد مستخدمون بعد.</p>") + "<small>«إلغاء التفعيل» يحذف بياناته من المنصة ويمنعه من استخدامها. حساب الدخول نفسه (البريد) يبقى في Firebase، ولو أعطيته كود تسجيل جديدًا يقدر يرجع.</small>";
   }
   h += `<div class="fm"><b>كود تسجيل جديد</b><select data-k="gr"><option value="teacher">كود معلّم</option><option value="student">كود طالب</option></select>${inp("gl", "ملاحظة (اسم المعلّم أو الطالب) اختياري")}${inp("gn", "العدد (من 1 إلى 20)", "number", "1")}<button class="btn f" data-a="gen">إنشاء</button></div>`;
-  return h + (S.codes.map(c => `<div class="row"><span><span class="code">${esc(c.id)}</span> ${RL[c.role] || ""} ${esc(c.label || "")} — ${c.used ? "مستخدم" : "غير مستخدم"}</span><span><button class="btn mini" data-a="cpy" data-c="${c.id}">نسخ</button> ${c.used ? "" : `<button class="btn mini" data-a="delc" data-c="${c.id}">حذف</button>`}</span></div>`).join("") || "<p class='sub'>لم تنشئ أكوادًا بعد.</p>");
+  return h + (S.codes.map(c => `<div class="row"><span><span class="code">${esc(c.id)}</span> ${RL[c.role] || ""} ${esc(c.label || "")} — ${c.used ? "مستخدم" : "غير مستخدم"}</span><span><button class="btn mini" data-a="cpy" data-c="${c.id}">نسخ</button> <button class="btn mini" data-a="delc" data-c="${c.id}">حذف</button></span></div>`).join("") || "<p class='sub'>لم تنشئ أكوادًا بعد.</p>");
 }
 function body() {
   let h = S.msg ? `<div class="msg">${esc(S.msg)}</div>` : "";
   if (!db) return soon;
   if (!S.ready) return "<p>جارٍ التحميل…</p>";
+  if (S.retry) return h + `<div class="fm"><b>تعذّر تجهيز الحساب على هذا المتصفح</b><p class="sub" style="margin:0">ممكن يكون المتصفح مانع التخزين. اضغط «إعادة المحاولة»، ولو تكرر جرّب متصفحًا آخر.</p><button class="btn f" data-a="reload">إعادة المحاولة</button></div>`;
   if (!S.user) return h + authForms();
   if (S.adm) return h + adminPanel();
   if (!S.prof) return h + complete();
@@ -292,19 +296,33 @@ pg.addEventListener("click", async e => {
   try {
     S.msg = ""; b.disabled = true;
     if (a === "tab") { S.tab = b.dataset.t; $("acc").innerHTML = ""; }
-    else if (a === "login") await signInWithEmailAndPassword(auth, g("e").trim(), g("p"));
+    else if (a === "login") { const em = g("e").trim(), pw = g("p"); if (!em) throw { m: "اكتب بريدك الإلكتروني" }; if (!pw) throw { m: "اكتب كلمة السر" }; await signInWithEmailAndPassword(auth, em, pw); }
     else if (a === "reset") { if (!g("e").trim()) throw { m: "اكتب بريدك أولًا" }; await sendPasswordResetEmail(auth, g("e").trim()); S.msg = "أرسلنا رابط إعادة كلمة السر إلى بريدك"; }
     else if (a === "out") await signOut(auth);
     else if (a === "reg" || a === "comp") {
       const n = g("n").trim(); if (!n) throw { m: "اكتب اسمك" };
       const code = g("c").replace(/\s/g, "").toUpperCase(); if (!/^[A-Z2-9]{10}$/.test(code)) throw { m: "اكتب كود التسجيل كما وصلك من الإدارة (10 حروف وأرقام)" };
-      const data = { name: n.slice(0, 80), role: g("r") === "teacher" ? "teacher" : "student", phone: g("ph").trim().slice(0, 20), code };
+      const role = g("r") === "teacher" ? "teacher" : "student";
+      const data = { name: n.slice(0, 80), role, phone: g("ph").trim().slice(0, 20), code };
+      const cs = await getDoc(doc(db, "regCodes", code));
+      if (!cs.exists()) throw { m: "الكود غير صحيح، تأكد منه أو اطلب كودًا جديدًا من الإدارة" };
+      const cd = cs.data();
+      if (cd.used) throw { m: "هذا الكود مستخدم من قبل، اطلب كودًا جديدًا من الإدارة" };
+      if (cd.role !== role) throw { m: "هذا الكود مخصص لـ" + (cd.role === "teacher" ? "معلّم" : "طالب") + "، وليس لحساب " + (role === "teacher" ? "معلّم" : "طالب") };
       S.reg = true;
-      if (a === "reg") await createUserWithEmailAndPassword(auth, g("e").trim(), g("p"));
-      const uid0 = auth.currentUser.uid, bt = writeBatch(db);
-      bt.set(doc(db, "users", uid0), data); bt.update(doc(db, "regCodes", code), { used: true, usedBy: uid0, usedAt: Date.now() }); await bt.commit();
-      S.user = auth.currentUser; S.prof = data; S.ready = true;
-    } else if (a === "atab") { S.atab = b.dataset.t; }
+      let made = false;
+      try {
+        if (a === "reg") { await createUserWithEmailAndPassword(auth, g("e").trim(), g("p")); made = true; }
+        const uid0 = auth.currentUser.uid, bt = writeBatch(db);
+        bt.set(doc(db, "users", uid0), data); bt.update(doc(db, "regCodes", code), { used: true, usedBy: uid0, usedAt: Date.now() }); await bt.commit();
+        S.user = auth.currentUser; S.prof = data; S.ready = true;
+      } catch (e2) {
+        if (made && auth.currentUser) { try { await deleteUser(auth.currentUser); } catch (x) { try { await signOut(auth); } catch (y) {} } }
+        S.reg = false; S.user = null; S.ready = true;
+        throw { m: e2 && e2.code === "permission-denied" ? "هذا الكود مستخدم الآن، اطلب كودًا جديدًا من الإدارة" : (e2.m || AR[e2.code] || "تعذّر إنشاء الحساب، حاول مرة أخرى") };
+      }
+    } else if (a === "reload") { location.reload(); return; }
+    else if (a === "atab") { S.atab = b.dataset.t; }
     else if (a === "gen") {
       const role = g("gr") === "teacher" ? "teacher" : "student", label = g("gl").trim().slice(0, 60), n = Math.min(20, Math.max(1, +g("gn") || 1));
       for (let i = 0; i < n; i++) {
@@ -313,8 +331,15 @@ pg.addEventListener("click", async e => {
       }
       await loadAdmin(); S.msg = "تم إنشاء " + n + " كود";
     } else if (a === "cpy") { await navigator.clipboard.writeText(b.dataset.c); S.msg = "تم نسخ الكود " + b.dataset.c; }
-    else if (a === "delc") { if (confirm("حذف هذا الكود؟")) { await deleteDoc(doc(db, "regCodes", b.dataset.c)); await loadAdmin(); } }
-    else if (a === "delu") { if (confirm("سحب هذا الحساب من المنصة؟")) { await deleteDoc(doc(db, "users", b.dataset.u)); await loadAdmin(); } }
+    else if (a === "delc") { if (confirm("حذف هذا الكود؟")) { await deleteDoc(doc(db, "regCodes", b.dataset.c)); S.msg = "تم حذف الكود"; await loadAdmin(); } }
+    else if (a === "delu") {
+      if (confirm("إلغاء تفعيل هذا الحساب؟ هتتحذف بياناته ويمنع من استخدام المنصة.")) {
+        const u0 = b.dataset.u;
+        await deleteDoc(doc(db, "users", u0));
+        try { await deleteDoc(doc(db, "teachers", u0)); await deleteDoc(doc(db, "teacherPrivate", u0)); } catch (e2) {}
+        S.msg = "تم إلغاء التفعيل"; await loadAdmin();
+      }
+    }
     else if (a === "savet") {
       const nm = g("tn").trim(), ph = g("tp").trim(), wa = g("tw").trim();
       if (!nm) throw { m: "اكتب اسمك" };
@@ -325,7 +350,7 @@ pg.addEventListener("click", async e => {
       await setDoc(doc(db, "teachers", uid), t); await setDoc(doc(db, "teacherPrivate", uid), { whatsapp: wa.slice(0, 19) });
       S.t = t; S.wa = wa; S.msg = "تم حفظ بياناتك";
     }
-  } catch (x) { S.msg = (a === "reg" || a === "comp") && x.code === "permission-denied" ? "الكود غير صحيح أو مستخدم من قبل أو لا يطابق نوع الحساب" : err(x); if (a === "reg" && auth.currentUser) { S.user = auth.currentUser; S.ready = true; } }
+  } catch (x) { S.msg = err(x); }
   S.reg = false; draw();
 });
 route();
