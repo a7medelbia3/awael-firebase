@@ -27,54 +27,43 @@ service cloud.firestore {
     }
 
     // Server-only collections (Cloud Functions use the Admin SDK and bypass rules).
-    match /admins/{id} { allow read, write: if false; }
+    // An admin is a doc admins/{uid}, created manually in the console. A user can only read their own.
+    match /admins/{id} {
+      allow read: if signedIn() && me() == id;
+      allow write: if false;
+    }
+
+    // Registration codes issued from the admin panel. The doc id IS the code.
+    match /regCodes/{code} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher'] && request.resource.data.used == false
+        && request.resource.data.keys().hasOnly(['role', 'label', 'used', 'usedBy', 'usedAt', 'createdAt']);
+      // A new user burns the code in the same batch that creates their profile (see users rules).
+      allow update: if isAdmin() || (signedIn() && resource.data.used == false
+        && request.resource.data.used == true && request.resource.data.usedBy == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.role == resource.data.role);
+    }
     match /attempts/{id} { allow read, write: if false; }
 
-    // Invite docs: the document id IS the student code, so knowing the code is the capability.
-    // The teacher creates them for their own course; a student may claim one once (studentUid).
-    match /invites/{code} {
-      allow get: if signedIn();
-      allow list: if false;
-      allow create: if isTeacher() && request.resource.data.teacherId == me()
-        && ownsCourse(request.resource.data.courseId)
-        && request.resource.data.studentUid == null
-        && request.resource.data.parentCode is string && request.resource.data.parentCode.size() >= 8
-        && request.resource.data.keys().hasOnly(['courseId', 'teacherId', 'studentName', 'studentUid', 'parentCode', 'createdAt']);
-      allow update: if signedIn() && resource.data.studentUid == null
-        && request.resource.data.studentUid == me()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUid']);
-      allow delete: if false;
+    // Invites hold the student/parent code pair. The owning teacher can read them; only functions write.
+    match /invites/{id} {
+      allow read: if signedIn() && resource.data.teacherId == me();
+      allow write: if false;
     }
 
-    // Parent code lives in its own doc so the student never sees it.
-    match /parentInvites/{code} {
-      allow get: if signedIn();
-      allow list: if false;
-      allow create: if isTeacher() && request.resource.data.teacherId == me()
-        && ownsCourse(request.resource.data.courseId)
-        && request.resource.data.studentUid == null && request.resource.data.parentUid == null
-        && request.resource.data.keys().hasOnly(['courseId', 'teacherId', 'studentCode', 'studentUid', 'parentUid', 'createdAt']);
-      allow update: if signedIn() && (
-        (resource.data.studentUid == null && request.resource.data.studentUid == me()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUid']))
-        || (resource.data.parentUid == null && resource.data.studentUid != null
-          && request.resource.data.parentUid == me()
-          && request.resource.data.studentUid == resource.data.studentUid
-          && get(/databases/$(db)/documents/users/$(me())).data.role == 'parent'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentUid']))
-      );
-      allow delete: if false;
-    }
-
-    // Students and parents self-register. Teacher role is granted by an admin in the console.
+    // A profile can only be created with an unused code of the same role, burned in the same batch.
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
       allow create: if signedIn() && me() == uid
-        && request.resource.data.role in ['student', 'parent']
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'grade']);
+        && request.resource.data.role in ['student', 'teacher']
+        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'grade'])
+        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == request.resource.data.role
+        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
+        && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me();
       allow update: if signedIn() && me() == uid
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'grade']);
+        && request.resource.data.role == resource.data.role && request.resource.data.code == resource.data.code
+        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'grade']);
       allow write: if isAdmin();
     }
 
@@ -121,17 +110,8 @@ service cloud.firestore {
 
       // Enrollment record with the data the student registered with (written by redeemStudentCode).
       match /students/{uid} {
-        allow get: if signedIn() && (me() == uid || ownsCourse(c));
-        // The student's own list needs a uid filter so the query is provable.
-        allow list: if signedIn() && (ownsCourse(c) || resource.data.uid == me());
-        // Enrollment is written only by the redeeming student, and only when the invite
-        // (updated in the same transaction) points at this course and this uid.
-        allow create: if signedIn() && me() == uid
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'phone', 'grade', 'inviteId', 'at'])
-          && request.resource.data.uid == me()
-          && getAfter(/databases/$(db)/documents/invites/$(request.resource.data.inviteId)).data.courseId == c
-          && getAfter(/databases/$(db)/documents/invites/$(request.resource.data.inviteId)).data.studentUid == me();
-        allow update, delete: if false;
+        allow read: if signedIn() && (me() == uid || ownsCourse(c));
+        allow write: if false;
 
         // One doc per lesson watched. Teacher, the student and the linked parent can read.
         match /progress/{l} {
