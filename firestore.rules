@@ -30,10 +30,40 @@ service cloud.firestore {
     match /admins/{id} { allow read, write: if false; }
     match /attempts/{id} { allow read, write: if false; }
 
-    // Invites hold the student/parent code pair. The owning teacher can read them; only functions write.
-    match /invites/{id} {
-      allow read: if signedIn() && resource.data.teacherId == me();
-      allow write: if false;
+    // Invite docs: the document id IS the student code, so knowing the code is the capability.
+    // The teacher creates them for their own course; a student may claim one once (studentUid).
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isTeacher() && request.resource.data.teacherId == me()
+        && ownsCourse(request.resource.data.courseId)
+        && request.resource.data.studentUid == null
+        && request.resource.data.parentCode is string && request.resource.data.parentCode.size() >= 8
+        && request.resource.data.keys().hasOnly(['courseId', 'teacherId', 'studentName', 'studentUid', 'parentCode', 'createdAt']);
+      allow update: if signedIn() && resource.data.studentUid == null
+        && request.resource.data.studentUid == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUid']);
+      allow delete: if false;
+    }
+
+    // Parent code lives in its own doc so the student never sees it.
+    match /parentInvites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isTeacher() && request.resource.data.teacherId == me()
+        && ownsCourse(request.resource.data.courseId)
+        && request.resource.data.studentUid == null && request.resource.data.parentUid == null
+        && request.resource.data.keys().hasOnly(['courseId', 'teacherId', 'studentCode', 'studentUid', 'parentUid', 'createdAt']);
+      allow update: if signedIn() && (
+        (resource.data.studentUid == null && request.resource.data.studentUid == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUid']))
+        || (resource.data.parentUid == null && resource.data.studentUid != null
+          && request.resource.data.parentUid == me()
+          && request.resource.data.studentUid == resource.data.studentUid
+          && get(/databases/$(db)/documents/users/$(me())).data.role == 'parent'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentUid']))
+      );
+      allow delete: if false;
     }
 
     // Students and parents self-register. Teacher role is granted by an admin in the console.
@@ -91,8 +121,17 @@ service cloud.firestore {
 
       // Enrollment record with the data the student registered with (written by redeemStudentCode).
       match /students/{uid} {
-        allow read: if signedIn() && (me() == uid || ownsCourse(c));
-        allow write: if false;
+        allow get: if signedIn() && (me() == uid || ownsCourse(c));
+        // The student's own list needs a uid filter so the query is provable.
+        allow list: if signedIn() && (ownsCourse(c) || resource.data.uid == me());
+        // Enrollment is written only by the redeeming student, and only when the invite
+        // (updated in the same transaction) points at this course and this uid.
+        allow create: if signedIn() && me() == uid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'phone', 'grade', 'inviteId', 'at'])
+          && request.resource.data.uid == me()
+          && getAfter(/databases/$(db)/documents/invites/$(request.resource.data.inviteId)).data.courseId == c
+          && getAfter(/databases/$(db)/documents/invites/$(request.resource.data.inviteId)).data.studentUid == me();
+        allow update, delete: if false;
 
         // One doc per lesson watched. Teacher, the student and the linked parent can read.
         match /progress/{l} {
