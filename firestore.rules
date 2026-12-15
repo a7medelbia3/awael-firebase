@@ -4,158 +4,68 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
     function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(me())); }
-    function isTeacher() { return signedIn() && get(/databases/$(db)/documents/users/$(me())).data.role == 'teacher'; }
-    function ownsCourse(c) { return signedIn() && get(/databases/$(db)/documents/courses/$(c)).data.teacherId == me(); }
-    function enrolled(c) { return signedIn() && exists(/databases/$(db)/documents/courses/$(c)/students/$(me())); }
-    function parentOf(sid) { return signedIn() && exists(/databases/$(db)/documents/parents/$(me())/children/$(sid)); }
-    function courseOpen(c) { return get(/databases/$(db)/documents/courses/$(c)).data.visibility != 'draft'; }
-    function validCourse(d) {
-      return d.stage in ['primary', 'prep', 'secondary']
-        && d.visibility in ['public', 'draft', 'private']
-        && d.grade is int && d.grade >= 1 && d.grade <= (d.stage == 'primary' ? 6 : 3)
-        && d.title is string && d.title.size() > 0 && d.title.size() < 120
-        && d.subject is string && d.subject.size() > 0 && d.subject.size() < 60
-        && d.price is number && d.price >= 0
-        && d.keys().hasOnly(['teacherId', 'teacherName', 'title', 'description', 'stage', 'grade', 'subject', 'price', 'thumb', 'visibility', 'order']);
-    }
-    function validLesson(d) {
-      return d.visibility in ['public', 'draft', 'private']
-        && d.kind in ['youtube', 'drive']
-        && d.url.matches('https://(www\\.|m\\.)?(youtube\\.com|youtu\\.be|drive\\.google\\.com)/.*')
-        && d.title is string && d.title.size() > 0 && d.title.size() < 120
-        && d.keys().hasOnly(['title', 'order', 'url', 'kind', 'thumb', 'visibility']);
-    }
+    function U() { return get(/databases/$(db)/documents/users/$(me())).data; }
+    function active() { return U().get('active', true) != false; }
+    function enrolled(c) { return signedIn() && active() && exists(/databases/$(db)/documents/courses/$(c)/students/$(me())); }
+    function teacherOf(c) { return signedIn() && active() && U().role == 'teacher'
+      && U().teacherId == get(/databases/$(db)/documents/courses/$(c)).data.teacherId; }
 
-    // Server-only collections (Cloud Functions use the Admin SDK and bypass rules).
-    // An admin is a doc admins/{uid}, created manually in the console. A user can only read their own.
-    match /admins/{id} {
-      allow read: if signedIn() && me() == id;
-      allow write: if false;
-    }
+    // Admin = a doc admins/{uid} created by hand in the console. Nobody can write it from the client.
+    match /admins/{id} { allow read: if signedIn() && me() == id; allow write: if false; }
 
-    // Registration codes issued from the admin panel. The doc id IS the code.
+    // Registration codes. The doc id is the code. Signed-in users may GET one (they must know it);
+    // only the admin can list, create or delete them.
     match /regCodes/{code} {
-      // The signup form reads one code by its exact ID before creating the account (single-doc get, never a list).
-      allow get: if true;
+      allow get: if signedIn();
       allow list, delete: if isAdmin();
       allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher'] && request.resource.data.used == false
-        && request.resource.data.keys().hasOnly(['role', 'label', 'used', 'usedBy', 'usedAt', 'createdAt', 'courseId', 'courseTitle'])
-        && (request.resource.data.role == 'teacher'
-            || (request.resource.data.keys().hasAll(['courseId'])
-                && exists(/databases/$(db)/documents/courses/$(request.resource.data.courseId))));
-      // A new user burns the code in the same batch that creates their profile (see users rules).
+        && request.resource.data.keys().hasOnly(['role', 'label', 'teacherId', 'courseId', 'used', 'usedBy', 'usedAt', 'createdAt']);
+      // Burning a code: only once, only by the user whose profile is created in the same batch with this code.
       allow update: if isAdmin() || (signedIn() && resource.data.used == false
         && request.resource.data.used == true && request.resource.data.usedBy == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && getAfter(/databases/$(db)/documents/users/$(me())).data.code == code
         && getAfter(/databases/$(db)/documents/users/$(me())).data.role == resource.data.role);
     }
-    match /attempts/{id} { allow read, write: if false; }
 
-    // Invites hold the student/parent code pair. The owning teacher can read them; only functions write.
-    match /invites/{id} {
-      allow read: if signedIn() && resource.data.teacherId == me();
-      allow write: if false;
-    }
-
-    // A profile can only be created with an unused code of the same role, burned in the same batch.
+    // A profile is created only with an unused code of the same role. The student's course and the
+    // teacher's identity come from the code, not from the client.
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
       allow create: if signedIn() && me() == uid
         && request.resource.data.role in ['student', 'teacher']
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'grade'])
-        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == request.resource.data.role
+        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'courseId', 'teacherId'])
         && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
-        && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me();
-      allow update: if signedIn() && me() == uid
-        && request.resource.data.role == resource.data.role && request.resource.data.code == resource.data.code
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'grade']);
+        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == request.resource.data.role
+        && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me()
+        && (request.resource.data.role == 'student'
+            ? request.resource.data.courseId == get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId
+            : request.resource.data.teacherId == get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.teacherId);
+      allow update: if signedIn() && me() == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone']);
       allow write: if isAdmin();
     }
 
-    // Public teacher card: name, photo, bio, subjects. Each teacher edits only their own.
-    match /teachers/{uid} {
-      allow read: if true;
-      allow write: if signedIn() && me() == uid && isTeacher()
-        && request.resource.data.keys().hasOnly(['name', 'bio', 'subjects', 'photoUrl', 'years']);
-    }
+    // Teachers are public to read; only the admin writes.
+    match /teachers/{t} { allow read: if true; allow write: if isAdmin(); }
 
-    // WhatsApp number: private to the teacher. Students only get a wa.me link from requestCourse.
-    match /teacherPrivate/{uid} {
-      allow read: if signedIn() && me() == uid;
-      allow write: if signedIn() && me() == uid && isTeacher()
-        && request.resource.data.keys().hasOnly(['whatsapp'])
-        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() < 20;
-    }
-
-    // Course requests are created by requestCourse. The teacher can only change the status.
-    match /requests/{id} {
-      allow read: if signedIn() && (resource.data.teacherId == me() || resource.data.studentUid == me());
-      allow update: if signedIn() && resource.data.teacherId == me()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['new', 'contacted', 'accepted', 'rejected'];
-      allow create, delete: if false;
-    }
-
-    // Parent -> children links (written by redeemParentCode only).
-    match /parents/{pid}/children/{sid} {
-      allow read: if signedIn() && me() == pid;
-      allow write: if false;
-    }
-
+    // Courses and lessons: the enrolled student, the owning teacher, or the admin. Only the admin writes.
     match /courses/{c} {
-      // public: listed for everyone. private: unlisted, only enrolled students and the owner. draft: owner only.
-      // Catalog queries must filter on visibility == 'public'.
-      allow read: if resource.data.visibility == 'public'
-        || (signedIn() && (resource.data.teacherId == me() || enrolled(c)));
-      allow create: if isTeacher() && request.resource.data.teacherId == me() && validCourse(request.resource.data)
-        && exists(/databases/$(db)/documents/teacherPrivate/$(me())); // a WhatsApp number is required first
-      allow update: if isTeacher() && resource.data.teacherId == me()
-        && request.resource.data.teacherId == me() && validCourse(request.resource.data);
-      allow delete: if false; // use the deleteCourse function (it removes lessons, students and invites too)
-
-      // Enrollment record with the data the student registered with (written by redeemStudentCode).
-      match /students/{uid} {
-        allow read: if signedIn() && (me() == uid || ownsCourse(c));
-        // Signup writes the enrollment in the same batch that creates the profile and burns the code.
-        // Impossible without an unused student code whose courseId is this course, burned by this uid.
-        allow create: if signedIn() && me() == uid
-          && request.resource.data.keys().hasOnly(['name', 'phone', 'grade', 'code', 'joinedAt'])
-          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == 'student'
-          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c
-          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
-          && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me()
-          && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'student';
-        allow update, delete: if false;
-
-        // One doc per lesson watched. Teacher, the student and the linked parent can read.
-        match /progress/{l} {
-          allow read: if signedIn() && (me() == uid || ownsCourse(c) || parentOf(uid));
-          allow create, update: if signedIn() && me() == uid && enrolled(c)
-            && request.resource.data.keys().hasOnly(['title', 'at']);
-        }
-      }
-
-      // Lesson visibility: public = anyone (free preview), private = enrolled students, draft = owner only.
+      allow read: if isAdmin() || enrolled(c) || teacherOf(c);
+      allow write: if isAdmin();
       match /lessons/{l} {
-        // Only the course owner, an admin, or a student enrolled in THIS course.
-        allow read: if ownsCourse(c) || (signedIn() && enrolled(c));
-        allow create, update: if ownsCourse(c) && validLesson(request.resource.data);
-        allow delete: if ownsCourse(c);
+        allow read: if isAdmin() || enrolled(c) || teacherOf(c);
+        allow write: if isAdmin();
       }
-    }
-
-    // Admin: full control over everything on the platform (ORed with the rules above).
-    match /teachers/{uid} { allow write: if isAdmin(); }
-    match /teacherPrivate/{uid} { allow read, write: if isAdmin(); }
-    match /requests/{id} { allow read, update, delete: if isAdmin(); }
-    match /invites/{id} { allow read: if isAdmin(); }
-    match /parents/{pid}/children/{sid} { allow read, write: if isAdmin(); }
-    match /courses/{c} {
-      allow read, create, update, delete: if isAdmin();
-      match /lessons/{l} { allow read, write: if isAdmin(); }
+      // Enrollment is created only in the registration batch, for the course written in the user's profile.
       match /students/{s} {
-        allow read, write: if isAdmin();
-        match /progress/{p} { allow read, write: if isAdmin(); }
+        allow read: if signedIn() && (me() == s || isAdmin() || teacherOf(c));
+        allow create: if signedIn() && me() == s
+          && request.resource.data.keys().hasOnly(['name', 'at', 'code'])
+          && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'student'
+          && getAfter(/databases/$(db)/documents/users/$(me())).data.courseId == c
+          && getAfter(/databases/$(db)/documents/users/$(me())).data.code == request.resource.data.code
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c;
+        allow write: if isAdmin();
       }
     }
   }
