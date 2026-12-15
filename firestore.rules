@@ -130,5 +130,20 @@ service cloud.firestore {
         allow delete: if ownsCourse(c);
       }
     }
+
+    // Admin: full control over everything on the platform (ORed with the rules above).
+    match /teachers/{uid} { allow write: if isAdmin(); }
+    match /teacherPrivate/{uid} { allow read, write: if isAdmin(); }
+    match /requests/{id} { allow read, update, delete: if isAdmin(); }
+    match /invites/{id} { allow read: if isAdmin(); }
+    match /parents/{pid}/children/{sid} { allow read, write: if isAdmin(); }
+    match /courses/{c} {
+      allow read, create, update, delete: if isAdmin();
+      match /lessons/{l} { allow read, write: if isAdmin(); }
+      match /students/{s} {
+        allow read, write: if isAdmin();
+        match /progress/{p} { allow read, write: if isAdmin(); }
+      }
+    }
   }
 }
