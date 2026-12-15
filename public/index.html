@@ -221,7 +221,7 @@ a.querySelectorAll("[data-k]").forEach(e=>{if(v[e.dataset.k]!=null)e.value=v[e.d
 function courseView(c){return `<div class="fm"><b>${esc(c.title)}</b><small>${esc(c.teacherName)}</small>${S.play&&S.play.c===c.id?`<video controls src="${esc(S.play.u)}"></video>`:""}${(c.videos||[]).map((v,i)=>`<button class="ls" data-a="play" data-i="${c.id}" data-j="${i}"><span>▶ ${i+1}. ${esc(v.title)}</span></button>`).join("")||"<small>لم تُرفع دروس بعد.</small>"}</div>`}
 function accBody(){
 let h=S.msg?`<div class="msg">${esc(S.msg)}</div>`:"";
-if(S.off)return h+"<p>الحسابات تعمل فقط لمن سجّل دخوله في claude.ai وله صلاحية فتح هذه الصفحة.</p>";
+if(S.off)return h+"<div class='fm'><b>التسجيل وإنشاء الحسابات سيتوفران قريبًا</b><p class='sub' style='margin:0'>نعمل على تجهيز حسابات الطلاب وأولياء الأمور والمعلّمين. يمكنك الآن تصفّح المواد والمدرّسين.</p><a class='btn f' href='#subjects'>تصفّح المواد</a></div>";
 if(S.acct===undefined)return "<p>جارٍ التحميل…</p>";
 if(!S.acct)return h+`<div class="fm"><b>أنشئ حسابك</b><input data-k="n" placeholder="الاسم"><button class="btn f" data-a="reg" data-r="student">أنا طالب</button>${S.edit?'<button class="btn" data-a="reg" data-r="teacher">أنا معلّم</button>':"<small>حساب المعلّم يتطلب صلاحية محرّر على الصفحة.</small>"}</div>`;
 const a=S.acct,T=a.role==="teacher";
