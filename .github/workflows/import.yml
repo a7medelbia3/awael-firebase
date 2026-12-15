@@ -1,0 +1,20 @@
+name: import-blueprint
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: unpack and commit
+        run: |
+          unzip -q 1-awael-project.zip -d /tmp/p
+          cp -a /tmp/p/awael/. .
+          rm 1-awael-project.zip
+          git config user.name "Ahmed Elbiaa"
+          git config user.email "a7med.elbia3@gmail.com"
+          git add -A
+          git commit -m "import blueprint files"
+          git push origin HEAD:main
