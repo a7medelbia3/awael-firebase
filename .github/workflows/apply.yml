@@ -1,0 +1,19 @@
+name: apply-site
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: unzip and commit
+        run: |
+          unzip -o -q *site.zip
+          rm -f *site.zip
+          git config user.name "Ahmed Elbiaa"
+          git config user.email "a7med.elbia3@gmail.com"
+          git add -A
+          git commit -m "site: real accounts (email auth + student code redemption)"
+          git push origin HEAD:main
