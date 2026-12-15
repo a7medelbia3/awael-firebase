@@ -108,6 +108,17 @@ video{width:100%;border-radius:14px;background:#000}
 .vid{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.vid iframe{width:100%;height:100%;border:0}
 .teachers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 a.ls{text-decoration:none}
+.wm{position:absolute;pointer-events:none;z-index:2;color:rgba(255,255,255,.6);text-shadow:0 0 4px #000;font-size:13px;transition:all 1.2s;top:10%;inset-inline-start:10%}
+#fs{position:absolute;bottom:10px;inset-inline-end:10px;background:rgba(0,0,0,.65);color:#fff;border-color:transparent;z-index:3}
+.q{margin:12px 0}.op{display:block;padding:6px 0;cursor:pointer}.op.ok{color:#2f8a3e;font-weight:700}.op.bad{color:#c23b5a}
+textarea{padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px}
+.vid{position:relative}.vid video{width:100%;height:100%;object-fit:contain;background:#000}
+.logo{white-space:nowrap}#hb .btn{white-space:nowrap}
+.nm{display:inline-block;max-width:160px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+@media(max-width:480px){.nav{gap:8px;height:56px}.logo{font-size:18px}#hb{gap:6px!important}#hb .btn{padding:7px 10px;font-size:13px}.nm{display:none}}
+#snd{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(0,0,0,.65);color:#fff;border-color:transparent}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -117,17 +128,23 @@ a.ls{text-decoration:none}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, collection, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ST = { primary: "الابتدائية", prep: "الإعدادية", secondary: "الثانوية" };
 const SUBJ = ["اللغة العربية", "اللغة الإنجليزية", "الرياضيات", "العلوم", "الدراسات الاجتماعية", "الفيزياء", "الكيمياء", "الأحياء", "الجيولوجيا", "التاريخ", "الجغرافيا", "الفلسفة والمنطق", "علم النفس والاجتماع", "الحاسب الآلي", "اللغة الفرنسية", "اللغة الألمانية", "التربية الدينية"];
 const AR = { "auth/email-already-in-use": "هذا البريد مسجّل من قبل", "auth/invalid-credential": "البريد أو كلمة السر غير صحيحة", "auth/invalid-email": "البريد غير صحيح", "auth/weak-password": "كلمة السر ضعيفة (6 أحرف على الأقل)", "auth/too-many-requests": "محاولات كثيرة، حاول لاحقًا", "auth/network-request-failed": "تعذّر الاتصال", "permission-denied": "غير مسموح لك بهذه العملية" };
 const err = x => x.m || AR[x.code] || "حدث خطأ، حاول مرة أخرى";
-const S = { ready: 0, busy: 0, user: null, prof: null, adm: 0, tab: "login", at: "codes", msg: "", T: [], C: [], L: [], codes: [], users: [], my: [], ed: null };
+const S = { ready: 0, busy: 0, user: null, prof: null, adm: 0, tab: "login", at: "codes", msg: "", T: [], C: [], L: [], codes: [], users: [], my: [], ed: null, O: [], P: {}, child: null, left: null, exp: 0, cq: null, wmT: 0 };
 let auth = null, db = null, cfg = null;
 try { cfg = (await import("./firebase-config.js")).firebaseConfig; } catch (e) {}
 const ICON = '<svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
+const toWa = v => { let d = String(v || "").replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (/^01[0125]\d{8}$/.test(d)) d = "20" + d.slice(1); return /^[1-9]\d{9,14}$/.test(d) ? d : null; };
+const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), z => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[z % 31]).join("");
+const dl = (t, n) => { try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = n; a.click(); } catch (e) {} };
+const parseQuiz = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean).map((l, i) => { const p = l.split("|").map(x => x.trim()), a = parseInt(p[p.length - 1], 10), o = p.slice(1, -1);
+  if (p.length < 4 || !p[0] || !(a >= 1 && a <= o.length)) throw { m: "السؤال رقم " + (i + 1) + ": الصيغة سؤال | خيار | خيار | رقم الإجابة الصحيحة" }; return { q: p[0], o, a: a - 1 }; });
+const quizText = r => (r && r.quiz ? r.quiz.map(x => [x.q, ...x.o, x.a + 1].join(" | ")).join("\n") : "");
 const ord = (a, b) => (a.order || 0) - (b.order || 0);
 const mapDocs = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
 const parseLink = u => { u = String(u || ""); let m;
@@ -140,23 +157,36 @@ async function loadAdmin() {
   const [c, u, k] = await Promise.all([getDocs(collection(db, "courses")), getDocs(collection(db, "users")), getDocs(collection(db, "regCodes"))]);
   S.C = mapDocs(c).sort(ord); S.users = mapDocs(u); S.codes = mapDocs(k).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); S.L = [];
   for (const x of S.C) (await lessonsOf(x.id)).forEach(l => S.L.push({ ...l, cid: x.id }));
+  S.O = []; for (const t of S.T) (await getDocs(collection(db, "teachers", t.id, "offers"))).docs.forEach(d => S.O.push({ id: d.id, tid: t.id, ...d.data() }));
 }
 async function loadMine() {
   S.my = []; const p = S.prof; if (!p) return;
-  if (p.role === "student") { const c = await getDoc(doc(db, "courses", p.courseId)); S.my = [{ id: c.id, ...c.data(), lessons: await lessonsOf(c.id) }]; }
+  if (p.role === "student") {
+    const uid = auth.currentUser.uid, d = (await getDoc(doc(db, "courses", p.courseId, "students", uid))).data(), at = d.at && d.at.toMillis ? d.at.toMillis() : d.at;
+    S.left = Math.ceil((at + d.days * 864e5 - Date.now()) / 864e5);
+    if (S.left <= 0) { S.exp = 1; return; }
+    const c = await getDoc(doc(db, "courses", p.courseId)); S.P = {};
+    (await getDocs(collection(db, "courses", p.courseId, "students", uid, "progress"))).docs.forEach(x => S.P[x.id] = x.data());
+    S.my = [{ id: c.id, ...c.data(), lessons: await lessonsOf(c.id) }];
+  }
+  else if (p.role === "parent") {
+    const sd = (await getDoc(doc(db, "courses", p.courseId, "students", p.studentUid))).data(), at = sd.at && sd.at.toMillis ? sd.at.toMillis() : sd.at;
+    const ps = mapDocs(await getDocs(collection(db, "courses", p.courseId, "students", p.studentUid, "progress"))).map(x => ({ ...x, at: x.at && x.at.toMillis ? x.at.toMillis() : x.at })).sort((a, b) => (b.at || 0) - (a.at || 0));
+    S.child = { name: sd.name, left: Math.ceil((at + sd.days * 864e5 - Date.now()) / 864e5), prog: ps };
+  }
   else if (p.role === "teacher") { const q = mapDocs(await getDocs(query(collection(db, "courses"), where("teacherId", "==", p.teacherId)))).sort(ord); for (const c of q) c.lessons = await lessonsOf(c.id); S.my = q; }
 }
 async function loadUser(u) {
-  S.user = u; S.prof = null; S.adm = 0; S.my = []; S.msg = "";
+  S.user = u; S.prof = null; S.adm = 0; S.my = []; S.msg = ""; S.exp = 0; S.left = null; S.P = {}; S.child = null;
   if (u) try {
     S.adm = (await getDoc(doc(db, "admins", u.uid))).exists() ? 1 : 0;
     if (S.adm) await loadAdmin();
     else { const s = await getDoc(doc(db, "users", u.uid)); S.prof = s.exists() ? s.data() : null; if (S.prof) await loadMine(); }
   } catch (e) { S.msg = S.prof && S.prof.role === "student" ? "حسابك غير مفعّل أو لا تملك صلاحية على هذا الكورس" : err(e); }
-  S.ready = 1; hdr(); render();
+  S.ready = 1; S.slow = 0; hdr(); render();
 }
 function hdr() {
-  $("hb").innerHTML = S.user ? `<a class="btn f" href="#account">حسابي — ${esc((S.prof && S.prof.name) || (S.adm ? "الإدارة" : S.user.email))}</a>` : `<a class="btn" href="#account">تسجيل الدخول</a><a class="btn f" href="#account" data-x="reg">ابدأ الآن</a>`;
+  $("hb").innerHTML = S.user ? `<a class="btn f" href="#account">حسابي<span class="nm"> — ${esc((S.prof && S.prof.name) || (S.adm ? "الإدارة" : S.user.email))}</span></a>` : `<a class="btn" href="#account">تسجيل الدخول</a><a class="btn f" href="#account" data-x="reg">ابدأ الآن</a>`;
 }
 const photo = t => /^https:\/\//.test(t.photoUrl || "") ? `<img class="ph" src="${esc(t.photoUrl)}" referrerpolicy="no-referrer" alt="${esc(t.name)}">` : `<div class="ph">${ICON}</div>`;
 const tcard = t => `<a class="tc" href="#teacher-${t.id}">${photo(t)}<b>${esc(t.name)}</b><small>${esc(t.subject)} — المرحلة ${ST[t.stage] || ""}</small><p>${esc(t.bio || "")}</p><span class="btn mini">صفحة المدرّس</span></a>`;
@@ -166,28 +196,48 @@ const empty = "<p class='sub'>لا توجد بيانات بعد.</p>";
 const back = (h = "#top", t = "الرئيسية") => `<p><a class="back" href="${h}">← ${t}</a></p>`;
 
 async function render() {
-  const h = decodeURIComponent(location.hash.slice(1)), v = $("v"); let m;
+  clearInterval(S.wmT); const h = decodeURIComponent(location.hash.slice(1)), v = $("v"); let m;
   if (h === "account") { draw(); return; }
   if (h === "subjects") v.innerHTML = back() + "<h2>المواد</h2><div class='grid'>" + (Object.entries(groups()).map(scard).join("") || empty) + "</div>";
   else if (h === "teachers") v.innerHTML = back() + "<h2>المدرّسون</h2><div class='teachers'>" + (S.T.map(tcard).join("") || empty) + "</div>";
   else if ((m = h.match(/^subject-([^|]+)\|(.+)$/))) v.innerHTML = back("#subjects", "كل المواد") + `<h2>${esc(m[2])}</h2><p class="sub">المرحلة ${ST[m[1]] || ""}</p><div class="teachers">${S.T.filter(t => t.stage === m[1] && t.subject === m[2]).map(tcard).join("") || empty}</div>`;
-  else if ((m = h.match(/^teacher-(.+)$/))) { const t = S.T.find(x => x.id === m[1]); v.innerHTML = back("#teachers", "كل المدرّسين") + (t ? `<div class="th">${photo(t)}<div><h2 style="margin:0">${esc(t.name)}</h2><small>${esc(t.subject)} — المرحلة ${ST[t.stage] || ""}</small><p>${esc(t.bio || "")}</p></div></div><div class="fm"><b>للاشتراك مع ${esc(t.name)}</b><small>احصل على كود التسجيل من إدارة المنصة ثم أنشئ حسابك.</small><a class="btn f" href="#account" data-x="reg">إنشاء حساب بكود</a></div>` : "<p>المدرّس غير موجود.</p>"); }
+  else if ((m = h.match(/^teacher-(.+)$/))) {
+    const t = S.T.find(x => x.id === m[1]), bk = back("#teachers", "كل المدرّسين");
+    if (!t) v.innerHTML = bk + "<p>المدرّس غير موجود.</p>";
+    else {
+      const head = `<div class="th">${photo(t)}<div><h2 style="margin:0">${esc(t.name)}</h2><small>${esc(t.subject)} — المرحلة ${ST[t.stage] || ""}</small><p>${esc(t.bio || "")}</p></div></div><h3>الكورسات والأسعار</h3>`;
+      v.innerHTML = bk + head + "<p>جارٍ التحميل…</p>";
+      let os = []; try { os = mapDocs(await getDocs(collection(db, "teachers", t.id, "offers"))).sort(ord); } catch (e) {}
+      const wa = toWa(t.whatsapp);
+      v.innerHTML = bk + head + (os.map(o => `<div class="fm"><b>${esc(o.title)}</b><small>${esc(o.desc || "")}</small><b>${+o.price > 0 ? o.price + " ج.م" : "مجاني"}</b>${wa ? `<a class="btn f" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent("مرحبًا أستاذ " + t.name + "، أرغب في الاشتراك في كورس «" + o.title + "»")}">اطلب الكورس</a>` : ""}</div>`).join("") || "<p class='sub'>لا توجد كورسات معروضة حاليًا.</p>") + `<div class="fm"><small>لديك كود تسجيل؟</small><a class="btn" href="#account" data-x="reg">إنشاء حساب بكود</a></div>`;
+    }
+  }
   else if ((m = h.match(/^lesson-([^.]+)\.(.+)$/))) {
-    v.innerHTML = back("#account", "كورسي") + "<p>جارٍ التحميل…</p>";
-    try { const s = await getDoc(doc(db, "courses", m[1], "lessons", m[2])), l = s.data(), e = parseLink(l.url);
-      v.innerHTML = back("#account", "كورسي") + `<h2>${esc(l.title)}</h2>` + (e ? `<div class="vid"><iframe src="${esc(e)}" allowfullscreen allow="fullscreen" loading="lazy"></iframe></div>` : "<p>رابط الدرس غير صالح.</p>");
-    } catch (x) { v.innerHTML = back("#account", "حسابي") + "<div class='msg'>لا تملك صلاحية فتح هذا الدرس.</div>"; }
+    const bk = back("#account", "كورسي"); v.innerHTML = bk + "<p>جارٍ التحميل…</p>";
+    try {
+      const l = (await getDoc(doc(db, "courses", m[1], "lessons", m[2]))).data(), e = parseLink(l.url), q = l.quiz || [], pr = S.P[m[2]];
+      S.cq = { quiz: q, title: l.title };
+      v.innerHTML = bk + `<h2>${esc(l.title)}</h2>` + (e ? `<div class="vid" id="vp"><iframe src="${esc(e)}" loading="lazy"></iframe><div class="wm" id="wm">${esc(((S.prof && S.prof.name) || "") + " — " + ((S.prof && S.prof.phone) || ""))}</div><button id="fs" class="btn mini">ملء الشاشة</button></div>` : "<p>رابط الدرس غير صالح.</p>")
+        + `<div class="fm" id="qz">${pr ? `<div class="msg">✓ أنهيت هذا الدرس — نتيجتك ${pr.score} من ${pr.total}</div>` : ""}${q.map((x, i) => `<div class="q"><b>${i + 1}. ${esc(x.q)}</b>${x.o.map((o, j) => `<label class="op"><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}</div>`).join("")}${pr ? "" : `<button class="btn f" data-a="qsub" data-c="${m[1]}" data-l="${m[2]}">${q.length ? "تسليم الإجابات" : "تم إنهاء الدرس"}</button>`}</div>`;
+      const wm = $("wm"); if (wm) { const mv = () => { wm.style.top = (8 + Math.random() * 70) + "%"; wm.style.insetInlineStart = (4 + Math.random() * 55) + "%"; }; mv(); S.wmT = setInterval(mv, 4000); }
+    } catch (x) { v.innerHTML = bk + "<div class='msg'>لا تملك صلاحية فتح هذا الدرس.</div>"; }
   } else {
     const gs = Object.entries(groups());
-    v.innerHTML = `<div class="hero"><h1>تعلّم في أي وقت ومكان مع الأوائل</h1><p>منهجك مشروح بالفيديو مع نخبة من المدرّسين.</p><a class="btn f" href="#subjects">ابدأ المذاكرة</a> <a class="btn" href="#account" data-x="reg">إنشاء حساب</a></div>
+    v.innerHTML = `<div class="hero"><div><h1>تعلّم في أي وقت ومكان مع الأوائل</h1><p>منهجك مشروح بالفيديو مع نخبة من المدرّسين.</p><a class="btn f" href="#subjects">ابدأ المذاكرة</a> <a class="btn" href="#account" data-x="reg">إنشاء حساب</a></div><div class="vid"><video id="hv" src="intro.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><button id="snd" class="btn mini">🔊 تشغيل الصوت</button></div></div>
 <section id="subs"><h2>المواد</h2><div class="grid">${gs.map(scard).join("") || empty}</div></section>
 <section id="how"><h2>كيف تبدأ؟</h2><div class="steps"><div class="step"><div class="n">١</div><h3>احصل على كودك</h3><p>تتسلّم كود التسجيل من إدارة المنصة.</p></div><div class="step"><div class="n">٢</div><h3>أنشئ حسابك</h3><p>اختر طالب أو مدرّس وأدخل الكود.</p></div><div class="step"><div class="n">٣</div><h3>افتح كورسك</h3><p>يظهر كورسك تلقائيًا بعد التسجيل.</p></div><div class="step"><div class="n">٤</div><h3>ابدأ التعلّم</h3><p>شاهد دروسك من حسابك.</p></div></div></section>
 <section id="tchs"><h2>المدرّسون</h2><div class="teachers">${S.T.slice(0, 6).map(tcard).join("") || empty}</div>${S.T.length > 6 ? '<p><a class="btn" href="#teachers">عرض كل المدرّسين</a></p>' : ""}</section>`;
+  }
+  const hv = $("hv");
+  if (hv) { // if intro.mp4 is missing, fall back to the Drive player so the page never shows an empty box
+    hv.addEventListener("error", () => { hv.closest(".vid").innerHTML = '<iframe src="https://drive.google.com/file/d/19s5G9ov7_qIK9jPIBMqrg2dQQ6KPKefW/preview" title="فيديو توضيحي" allow="autoplay; fullscreen" allowfullscreen></iframe>'; });
+    const pr = hv.play && hv.play(); if (pr && pr.catch) pr.catch(() => {});
   }
   if (h === "how") { const e = $("how"); e && e.scrollIntoView(); } else scrollTo(0, 0);
 }
 const inp = (k, ph, t = "text", val = "") => `<input data-k="${k}" type="${t}" placeholder="${ph}" value="${esc(val)}">`;
 const sel = (k, o, val) => `<select data-k="${k}">${o.map(x => `<option value="${esc(x[0])}"${x[0] === val ? " selected" : ""}>${esc(x[1])}</option>`).join("")}</select>`;
+const pcode = c => { const p = S.codes.find(x => x.studentCode === c.id); return p ? ` — كود ولي الأمر: <span class="code">${esc(p.id)}</span>` : ""; };
 const tname = id => (S.T.find(t => t.id === id) || {}).name || "—";
 const cname = id => (S.C.find(c => c.id === id) || {}).title || "—";
 const row = (t, b) => `<div class="row"><span>${t}</span><span>${b}</span></div>`;
@@ -197,11 +247,17 @@ function authForms() {
   const tb = (k, t) => `<button class="btn mini ${S.tab === k ? "f" : ""}" data-a="tab" data-t="${k}">${t}</button>`;
   const h = `<div class="tabs">${tb("login", "دخول")}${tb("reg", "حساب جديد")}</div>`;
   if (S.tab === "login") return h + `<div class="fm">${inp("e", "البريد الإلكتروني", "email")}${inp("p", "كلمة السر", "password")}<button class="btn f" data-a="login">تسجيل الدخول</button><button class="btn mini" data-a="reset">نسيت كلمة السر؟</button></div>`;
-  return h + `<div class="fm">${sel("r", [["student", "أنا طالب"], ["teacher", "أنا مدرّس"]])}${inp("c", "كود التسجيل من الإدارة")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}${inp("e", "البريد الإلكتروني", "email")}${inp("p", "كلمة السر (6 أحرف على الأقل)", "password")}<button class="btn f" data-a="reg">إنشاء الحساب</button></div>`;
+  return h + `<div class="fm">${sel("r", [["student", "أنا طالب"], ["parent", "أنا ولي أمر"], ["teacher", "أنا مدرّس"]])}${inp("c", "كود التسجيل من الإدارة")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}${inp("e", "البريد الإلكتروني", "email")}${inp("p", "كلمة السر (6 أحرف على الأقل)", "password")}<button class="btn f" data-a="reg">إنشاء الحساب</button></div>`;
 }
-function complete() { return `<div class="fm"><b>أكمل حسابك بكود التسجيل</b>${sel("r", [["student", "طالب"], ["teacher", "مدرّس"]])}${inp("c", "كود التسجيل")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}<button class="btn f" data-a="comp">حفظ</button></div>`; }
+function complete() { return `<div class="fm"><b>أكمل حسابك بكود التسجيل</b>${sel("r", [["student", "طالب"], ["parent", "ولي أمر"], ["teacher", "مدرّس"]])}${inp("c", "كود التسجيل")}${inp("n", "الاسم")}${inp("ph", "رقم الموبايل", "tel")}<button class="btn f" data-a="comp">حفظ</button></div>`; }
+function childView() {
+  const c = S.child; if (!c) return "<p class='sub'>لا توجد بيانات.</p>";
+  const tot = c.prog.reduce((a, p) => a + p.total, 0), sc = c.prog.reduce((a, p) => a + p.score, 0);
+  return `<div class="fm"><b>متابعة الطالب: ${esc(c.name)}</b><small>${c.left > 0 ? "الاشتراك ساري، متبقّي " + c.left + " يومًا" : "اشتراك الطالب منتهٍ"}</small><small>الدروس المنجزة: ${c.prog.length}${tot ? " — متوسط الدرجات: " + Math.round(sc * 100 / tot) + "%" : ""}</small></div>` + (c.prog.map(p => row(`${esc(p.title || "درس")} — ${p.score}/${p.total}`, `<small>${p.at ? new Date(p.at).toLocaleDateString("ar-EG") : ""}</small>`)).join("") || "<p class='sub'>لم ينجز الطالب أي درس بعد.</p>");
+}
 function myCourses() {
-  return S.my.map(c => `<div class="fm"><b>${esc(c.title)}</b>${c.lessons.map((l, i) => `<a class="ls" href="#lesson-${c.id}.${l.id}"><span>▶ ${i + 1}. ${esc(l.title)}</span></a>`).join("") || "<small>لا توجد دروس بعد.</small>"}</div>`).join("") || "<p class='sub'>لا يوجد كورس مرتبط بحسابك.</p>";
+  const left = S.prof && S.prof.role === "student" && S.left != null ? `<p class="sub">متبقّي ${S.left} يومًا على اشتراكك</p>` : "";
+  return left + (S.my.map(c => `<div class="fm"><b>${esc(c.title)}</b>${c.lessons.map((l, i) => { const p = S.P[l.id]; return `<a class="ls" href="#lesson-${c.id}.${l.id}"><span>${p ? "✓" : "▶"} ${i + 1}. ${esc(l.title)}</span><small>${p ? p.score + "/" + p.total : ""}</small></a>`; }).join("") || "<small>لا توجد دروس بعد.</small>"}</div>`).join("") || "<p class='sub'>لا يوجد كورس مرتبط بحسابك.</p>");
 }
 function admin() {
   const T = S.at, tb = (k, t) => `<button class="btn mini ${T === k ? "f" : ""}" data-a="atab" data-t="${k}">${t}</button>`;
@@ -209,26 +265,31 @@ function admin() {
   const ed = (k) => (S.ed && S.ed.k === k ? S.ed.r : {}), editing = k => S.ed && S.ed.k === k;
   const form = (k, title, fields) => `<div class="fm"><b>${editing(k) ? "تعديل " : "إضافة "}${title}</b>${fields}<button class="btn f" data-a="sv" data-k="${k}">حفظ</button>${editing(k) ? btn("cx", "إلغاء") : ""}</div>`;
   if (T === "codes") {
-    h += `<div class="fm"><b>كود جديد</b>${sel("gr", [["student", "كود طالب (مربوط بكورس)"], ["teacher", "كود مدرّس (مربوط بمدرّس)"]])}${sel("gt", S.T.map(t => [t.id, "المدرّس: " + t.name]))}${sel("gc", S.C.map(c => [c.id, "الكورس: " + c.title + " — " + tname(c.teacherId)]))}${inp("gl", "ملاحظة (اسم صاحب الكود)")}<button class="btn f" data-a="gen">إنشاء الكود</button><small>كود الطالب يستخدم الكورس المختار، وكود المدرّس يستخدم المدرّس المختار.</small></div>`;
-    return h + (S.codes.map(c => row(`<span class="code">${esc(c.id)}</span> ${c.role === "teacher" ? "مدرّس: " + esc(tname(c.teacherId)) : "طالب: " + esc(cname(c.courseId))} ${esc(c.label || "")} — ${c.used ? "مستخدم" : "غير مستخدم"}`, btn("cpy", "نسخ", `data-c="${c.id}"`) + btn("delc", "حذف", `data-c="${c.id}"`))).join("") || empty);
+    h += `<div class="fm"><b>كود جديد</b>${sel("gr", [["student", "كود طالب (مربوط بكورس)"], ["teacher", "كود مدرّس (مربوط بمدرّس)"]])}${sel("gt", S.T.map(t => [t.id, "المدرّس: " + t.name]))}${sel("gc", S.C.map(c => [c.id, "الكورس: " + c.title + " — " + tname(c.teacherId)]))}${inp("gl", "ملاحظة (اسم صاحب الكود)")}${inp("gn", "عدد الأكواد (حتى 200)", "number", "1")}${sel("gd", [["30", "مدة الاشتراك: شهر"], ["120", "ترم (120 يومًا)"], ["365", "سنة"]])}<button class="btn f" data-a="gen">إنشاء وتنزيل ملف الأكواد</button><small>كل كود طالب يُصدَّر معه كود ولي أمر مرتبط به.</small><small>كود الطالب يستخدم الكورس المختار، وكود المدرّس يستخدم المدرّس المختار.</small></div>`;
+    return h + (S.codes.map(c => row(`<span class="code">${esc(c.id)}</span> ${c.role === "teacher" ? "مدرّس: " + esc(tname(c.teacherId)) : c.role === "parent" ? "ولي أمر (للطالب بكود " + esc(c.studentCode) + ")" : "طالب: " + esc(cname(c.courseId)) + pcode(c)} ${esc(c.label || "")} — ${c.used ? "مستخدم" : "غير مستخدم"}`, btn("cpy", "نسخ", `data-c="${c.id}"`) + btn("delc", "حذف", `data-c="${c.id}"`))).join("") || empty);
   }
-  if (T === "users") return h + (S.users.map(u => row(`${esc(u.name)} — ${u.role === "teacher" ? "مدرّس" : "طالب"} — ${esc(u.phone || "")} — ${u.active === false ? "غير مفعّل" : "مفعّل"}`, btn("tg", u.active === false ? "تفعيل" : "إلغاء التفعيل", `data-u="${u.id}" data-v="${u.active === false ? 1 : 0}"`))).join("") || empty);
-  if (T === "teachers") return h + form("teachers", "مدرّس", inp("name", "الاسم", "text", ed("teachers").name) + `<input data-k="subject" list="sj" placeholder="المادة" value="${esc(ed("teachers").subject)}"><datalist id="sj">${SUBJ.map(s => `<option value="${s}">`).join("")}</datalist>` + sel("stage", Object.entries(ST), ed("teachers").stage) + inp("bio", "نبذة من سطرين", "text", ed("teachers").bio) + inp("photoUrl", "رابط الصورة (https://...)", "url", ed("teachers").photoUrl) + inp("order", "الترتيب", "number", ed("teachers").order)) + (S.T.map(t => row(`${esc(t.name)} — ${esc(t.subject)}`, btn("ed", "تعديل", `data-k="teachers" data-i="${t.id}"`) + btn("dl", "حذف", `data-k="teachers" data-i="${t.id}"`))).join("") || empty);
+  if (T === "users") return h + (S.users.map(u => row(`${esc(u.name)} — ${{ teacher: "مدرّس", parent: "ولي أمر" }[u.role] || "طالب"} — ${esc(u.phone || "")} — ${u.active === false ? "غير مفعّل" : "مفعّل"}`, btn("tg", u.active === false ? "تفعيل" : "إلغاء التفعيل", `data-u="${u.id}" data-v="${u.active === false ? 1 : 0}"`))).join("") || empty);
+  if (T === "teachers") return h + form("teachers", "مدرّس", inp("name", "الاسم", "text", ed("teachers").name) + `<input data-k="subject" list="sj" placeholder="المادة" value="${esc(ed("teachers").subject)}"><datalist id="sj">${SUBJ.map(s => `<option value="${s}">`).join("")}</datalist>` + sel("stage", Object.entries(ST), ed("teachers").stage) + inp("bio", "نبذة من سطرين", "text", ed("teachers").bio) + inp("photoUrl", "رابط الصورة (https://...)", "url", ed("teachers").photoUrl) + inp("whatsapp", "رقم واتساب المدرّس (01012345678)", "tel", ed("teachers").whatsapp) + inp("order", "الترتيب", "number", ed("teachers").order)) + (S.T.map(t => row(`${esc(t.name)} — ${esc(t.subject)}`, btn("ed", "تعديل", `data-k="teachers" data-i="${t.id}"`) + btn("dl", "حذف", `data-k="teachers" data-i="${t.id}"`))).join("") || empty) + form("offers", "كورس معروض بسعر", sel("tid", S.T.map(t => [t.id, t.name]), ed("offers").tid) + inp("title", "عنوان الكورس", "text", ed("offers").title) + inp("price", "السعر بالجنيه", "number", ed("offers").price) + inp("desc", "وصف قصير", "text", ed("offers").desc) + inp("order", "الترتيب", "number", ed("offers").order)) + S.O.map(o => row(`${esc(o.title)} — ${esc(tname(o.tid))} — ${o.price} ج.م`, btn("ed", "تعديل", `data-k="offers" data-i="${o.id}"`) + btn("dl", "حذف", `data-k="offers" data-i="${o.id}"`))).join("");
   h += form("courses", "كورس", sel("teacherId", S.T.map(t => [t.id, t.name]), ed("courses").teacherId) + inp("title", "عنوان الكورس", "text", ed("courses").title) + inp("order", "الترتيب", "number", ed("courses").order)) + S.C.map(c => row(`${esc(c.title)} — ${esc(tname(c.teacherId))}`, btn("ed", "تعديل", `data-k="courses" data-i="${c.id}"`) + btn("dl", "حذف", `data-k="courses" data-i="${c.id}"`))).join("");
-  return h + form("lessons", "درس", sel("cid", S.C.map(c => [c.id, c.title]), ed("lessons").cid) + inp("title", "عنوان الدرس", "text", ed("lessons").title) + inp("url", "رابط يوتيوب أو درايف", "url", ed("lessons").url) + inp("order", "الترتيب", "number", ed("lessons").order)) + S.L.map(l => row(`${esc(l.title)} — ${esc(cname(l.cid))}`, btn("ed", "تعديل", `data-k="lessons" data-i="${l.id}"`) + btn("dl", "حذف", `data-k="lessons" data-i="${l.id}"`))).join("");
+  return h + form("lessons", "درس", sel("cid", S.C.map(c => [c.id, c.title]), ed("lessons").cid) + inp("title", "عنوان الدرس", "text", ed("lessons").title) + inp("url", "رابط يوتيوب أو درايف", "url", ed("lessons").url) + `<textarea data-k="quiz" rows="4" placeholder="أسئلة الدرس، سطر لكل سؤال: السؤال | خيار 1 | خيار 2 | خيار 3 | رقم الإجابة الصحيحة">${esc(quizText(ed("lessons")))}</textarea>` + inp("order", "الترتيب", "number", ed("lessons").order)) + S.L.map(l => row(`${esc(l.title)} — ${esc(cname(l.cid))}`, btn("ed", "تعديل", `data-k="lessons" data-i="${l.id}"`) + btn("dl", "حذف", `data-k="lessons" data-i="${l.id}"`))).join("");
 }
 function draw() {
   if (location.hash !== "#account") return;
   const v = $("v"), old = {}; v.querySelectorAll("[data-k]").forEach(e => old[e.dataset.k] = e.value);
   let h = "<h2>حسابي</h2>" + (S.msg ? `<div class="msg">${esc(S.msg)}</div>` : "");
   if (!db) h += "<p>التسجيل غير مفعّل بعد.</p>";
-  else if (!S.ready) h += "<p>جارٍ التحميل…</p>";
+  else if (!S.ready) {
+    if (S.slow) h += '<div class="msg">تعذّر التحميل. تأكد من الاتصال ثم حاول مرة أخرى.</div><button class="btn f" data-a="retry">إعادة المحاولة</button>';
+    else { h += "<p>جارٍ التحميل…</p>"; if (!S.tm) S.tm = setTimeout(() => { S.tm = 0; if (!S.ready) { S.slow = 1; draw(); } }, 3000); }
+  }
   else if (!S.user) h += authForms();
   else {
     h += `<div class="row"><span>أهلًا ${esc(S.adm ? "بالإدارة" : (S.prof && S.prof.name) || "")}</span>${btn("out", "تسجيل الخروج")}</div><p></p>`;
     if (S.adm) h += admin();
     else if (!S.prof) h += complete();
     else if (S.prof.active === false) h += "<div class='msg'>حسابك غير مفعّل. تواصل مع الإدارة.</div>";
+    else if (S.prof.role === "parent") h += childView();
+    else if (S.exp) h += '<div class="msg">انتهى اشتراكك في الكورس. أدخل كود التجديد لتفتح كورسك من جديد.</div><div class="fm">' + inp("c", "كود التجديد") + '<button class="btn f" data-a="renew">تجديد الاشتراك</button></div>';
     else h += (S.prof.role === "teacher" ? "<h3>كورساتي</h3>" : "<h3>كورسي</h3>") + myCourses();
   }
   v.innerHTML = h; v.querySelectorAll("[data-k]").forEach(e => { if (old[e.dataset.k] != null && !e.value && !S.ed) e.value = old[e.dataset.k]; });
@@ -243,42 +304,68 @@ async function register(isNew, g) {
   if (!rc.exists() || rc.data().used) throw { m: "الكود غير صحيح أو مستخدم من قبل" };
   const c = rc.data(); if (g("r") !== c.role) throw { m: "هذا الكود لا يناسب نوع الحساب المختار" };
   const d = { name: n.slice(0, 80), role: c.role, phone: g("ph").trim().slice(0, 20), code };
-  if (c.role === "student") d.courseId = c.courseId; else d.teacherId = c.teacherId;
+  if (c.role === "student") d.courseId = c.courseId;
+  else if (c.role === "teacher") d.teacherId = c.teacherId;
+  else { const sc = await getDoc(doc(db, "regCodes", c.studentCode)); if (!sc.exists() || !sc.data().usedBy) throw { m: "اطلب من الطالب تسجيل حسابه بكوده أولًا، ثم سجّل أنت بكود ولي الأمر" }; d.courseId = c.courseId; d.studentUid = sc.data().usedBy; }
   const b = writeBatch(db);
   b.set(doc(db, "users", uid), d); b.update(doc(db, "regCodes", code), { used: true, usedBy: uid, usedAt: Date.now() });
-  if (c.role === "student") b.set(doc(db, "courses", c.courseId, "students", uid), { name: d.name, at: Date.now(), code });
+  if (c.role === "student") b.set(doc(db, "courses", c.courseId, "students", uid), { name: d.name, at: serverTimestamp(), code, days: c.days || 30 });
   await b.commit();
 }
 const SAVE = {
-  teachers: g => { const o = { name: g("name").trim(), subject: g("subject").trim(), stage: g("stage"), bio: g("bio").trim().slice(0, 200), photoUrl: g("photoUrl").trim(), order: +g("order") || 0 };
+  teachers: g => { const o = { name: g("name").trim(), subject: g("subject").trim(), stage: g("stage"), bio: g("bio").trim().slice(0, 200), photoUrl: g("photoUrl").trim(), whatsapp: toWa(g("whatsapp")) || "", order: +g("order") || 0 };
     if (!o.name || !o.subject) throw { m: "الاسم والمادة مطلوبان" }; if (o.photoUrl && !/^https:\/\//.test(o.photoUrl)) throw { m: "رابط الصورة يبدأ بـ https://" }; return ["teachers", o]; },
+  offers: g => { const o = { title: g("title").trim(), price: +g("price") || 0, desc: g("desc").trim().slice(0, 160), order: +g("order") || 0 }; if (!g("tid") || !o.title) throw { m: "اختر المدرّس واكتب عنوان الكورس" }; return ["teachers/" + g("tid") + "/offers", o]; },
   courses: g => { const o = { teacherId: g("teacherId"), title: g("title").trim(), order: +g("order") || 0 }; if (!o.teacherId || !o.title) throw { m: "اختر المدرّس واكتب العنوان" }; return ["courses", o]; },
-  lessons: g => { const o = { title: g("title").trim(), url: g("url").trim(), order: +g("order") || 0 }; if (!g("cid") || !o.title || !parseLink(o.url)) throw { m: "اختر الكورس واكتب العنوان ورابط يوتيوب أو درايف صحيحًا" }; return ["courses/" + g("cid") + "/lessons", o]; }
+  lessons: g => { const o = { title: g("title").trim(), url: g("url").trim(), order: +g("order") || 0, quiz: parseQuiz(g("quiz")) }; if (!g("cid") || !o.title || !parseLink(o.url)) throw { m: "اختر الكورس واكتب العنوان ورابط يوتيوب أو درايف صحيحًا" }; return ["courses/" + g("cid") + "/lessons", o]; }
 };
 document.addEventListener("click", async e => {
+  if (e.target.id === "fs") { const vp = $("vp"); if (vp && vp.requestFullscreen) vp.requestFullscreen(); return; }
+  if (e.target.id === "snd") { const v = $("hv"); if (v) { v.muted = !v.muted; v.play(); e.target.textContent = v.muted ? "🔊 تشغيل الصوت" : "🔇 كتم الصوت"; } return; }
   const x = e.target.closest("[data-x]"); if (x) S.tab = "reg";
   const b = e.target.closest("[data-a]"); if (!b || !db) return;
   const a = b.dataset.a, g = k => (document.querySelector('#v [data-k="' + k + '"]') || {}).value || "", D = b.dataset;
   try {
     S.msg = ""; b.disabled = true;
-    if (a === "tab") S.tab = D.t;
+    if (a === "retry") { S.slow = 0; S.ready = 0; draw(); loadT(); await loadUser(auth.currentUser); return; }
+    else if (a === "tab") S.tab = D.t;
     else if (a === "atab") { S.at = D.t; S.ed = null; }
     else if (a === "login") await signInWithEmailAndPassword(auth, g("e").trim(), g("p"));
     else if (a === "reset") { if (!g("e").trim()) throw { m: "اكتب بريدك أولًا" }; await sendPasswordResetEmail(auth, g("e").trim()); S.msg = "أرسلنا رابط إعادة كلمة السر إلى بريدك"; }
     else if (a === "out") { await signOut(auth); }
     else if (a === "reg" || a === "comp") { try { await register(a === "reg", g); } finally { S.busy = 0; } await loadUser(auth.currentUser); return; }
     else if (a === "gen") {
-      const role = g("gr"), cs = S.C.find(c => c.id === g("gc")), tid = role === "teacher" ? g("gt") : cs && cs.teacherId;
+      const role = g("gr"), cs = S.C.find(c => c.id === g("gc")), tid = role === "teacher" ? g("gt") : cs && cs.teacherId, n = Math.min(200, Math.max(1, +g("gn") || 1)), days = Math.max(1, +g("gd") || 30), label = g("gl").trim().slice(0, 60);
       if (role === "student" && !cs) throw { m: "اختر الكورس" }; if (role === "teacher" && !tid) throw { m: "اختر المدرّس" };
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(10)), z => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[z % 31]).join("");
-      await setDoc(doc(db, "regCodes", code), { role, label: g("gl").trim().slice(0, 60), teacherId: tid, courseId: role === "student" ? cs.id : null, used: false, usedBy: null, usedAt: null, createdAt: Date.now() });
-      await loadAdmin(); S.msg = "تم إنشاء الكود " + code;
+      const ids = [], bt = writeBatch(db), base = { label, teacherId: tid, days, used: false, usedBy: null, usedAt: null, createdAt: Date.now() };
+      for (let i = 0; i < n; i++) {
+        const code = rnd(), pc = rnd(); ids.push([code, pc]);
+        bt.set(doc(db, "regCodes", code), { ...base, role, courseId: role === "student" ? cs.id : null });
+        if (role === "student") bt.set(doc(db, "regCodes", pc), { ...base, role: "parent", courseId: cs.id, studentCode: code });
+      }
+      await bt.commit(); await loadAdmin(); S.msg = role === "student" ? `تم إنشاء ${n} كود طالب مع ${n} كود ولي أمر` : `تم إنشاء ${n} كود مدرّس`;
+      dl(["code,parent_code,days,note,link", ...ids.map(([c, q]) => `${c},${role === "student" ? q : ""},${days},"${label}",${location.origin}${location.pathname}#account`)].join("\n"), "codes.csv");
+    }
+    else if (a === "renew") {
+      const code = g("c").replace(/\s/g, "").toUpperCase(); if (!/^[A-Z2-9]{10}$/.test(code)) throw { m: "اكتب الكود كما وصلك" };
+      const uid = auth.currentUser.uid, rc = await getDoc(doc(db, "regCodes", code)), c = rc.exists() && rc.data();
+      if (!c || c.used || c.role !== "student" || c.courseId !== S.prof.courseId) throw { m: "هذا الكود لا يصلح لتجديد هذا الكورس" };
+      const bt = writeBatch(db); bt.update(doc(db, "regCodes", code), { used: true, usedBy: uid, usedAt: Date.now() });
+      bt.set(doc(db, "courses", S.prof.courseId, "students", uid), { name: S.prof.name, at: serverTimestamp(), code, days: c.days || 30 });
+      await bt.commit(); await loadUser(auth.currentUser); return;
+    }
+    else if (a === "qsub") {
+      const q = (S.cq && S.cq.quiz) || [], uid = auth.currentUser.uid; let sc = 0;
+      q.forEach((x, i) => { if (!document.querySelector(`input[name="q${i}"]:checked`)) throw { m: "أجب عن كل الأسئلة أولًا" }; });
+      q.forEach((x, i) => { const r = document.querySelector(`input[name="q${i}"]:checked`); if (+r.value === x.a) sc++; document.querySelectorAll(`input[name="q${i}"]`).forEach(z => { const l = z.parentElement; if (+z.value === x.a) l.classList.add("ok"); else if (z.checked) l.classList.add("bad"); z.disabled = true; }); });
+      await setDoc(doc(db, "courses", D.c, "students", uid, "progress", D.l), { score: sc, total: q.length, title: (S.cq.title || "").slice(0, 120), at: serverTimestamp() }); S.P[D.l] = { score: sc, total: q.length };
+      $("qz").insertAdjacentHTML("afterbegin", `<div class="msg">✓ تم تسجيل الدرس. نتيجتك ${sc} من ${q.length}</div>`); b.remove(); return;
     }
     else if (a === "cpy") { await navigator.clipboard.writeText(D.c); S.msg = "تم نسخ " + D.c; }
-    else if (a === "delc") { if (confirm("حذف الكود؟")) { await deleteDoc(doc(db, "regCodes", D.c)); await loadAdmin(); } }
+    else if (a === "delc") { if (confirm("حذف الكود؟")) { await deleteDoc(doc(db, "regCodes", D.c)); for (const p of S.codes.filter(x => x.studentCode === D.c)) await deleteDoc(doc(db, "regCodes", p.id)); await loadAdmin(); } }
     else if (a === "tg") { await setDoc(doc(db, "users", D.u), { active: D.v === "1" }, { merge: true }); await loadAdmin(); }
     else if (a === "cx") S.ed = null;
-    else if (a === "ed") { const r = (D.k === "teachers" ? S.T : D.k === "courses" ? S.C : S.L).find(z => z.id === D.i); S.ed = { k: D.k, r }; }
+    else if (a === "ed") { const r = (D.k === "teachers" ? S.T : D.k === "courses" ? S.C : D.k === "offers" ? S.O : S.L).find(z => z.id === D.i); S.ed = { k: D.k, r }; }
     else if (a === "sv") {
       const [path, o] = SAVE[D.k](g), ed = S.ed && S.ed.k === D.k ? S.ed.r : null;
       const id = ed ? ed.id : doc(collection(db, path)).id;
@@ -289,17 +376,20 @@ document.addEventListener("click", async e => {
       if (!confirm("تأكيد الحذف؟")) throw { m: "" };
       if (D.k === "courses") { for (const l of S.L.filter(z => z.cid === D.i)) await deleteDoc(doc(db, "courses", D.i, "lessons", l.id)); for (const s of (await getDocs(collection(db, "courses", D.i, "students"))).docs) await deleteDoc(s.ref); await deleteDoc(doc(db, "courses", D.i)); }
       else if (D.k === "lessons") { const l = S.L.find(z => z.id === D.i); await deleteDoc(doc(db, "courses", l.cid, "lessons", l.id)); }
+      else if (D.k === "offers") { const o = S.O.find(z => z.id === D.i); await deleteDoc(doc(db, "teachers", o.tid, "offers", o.id)); }
       else await deleteDoc(doc(db, "teachers", D.i));
       await loadAdmin(); await loadT();
     }
-  } catch (z) { S.msg = z.m === "" ? "" : (a === "reg" || a === "comp") && z.code === "permission-denied" ? "تعذّر التسجيل بهذا الكود" : err(z); }
-  S.busy = 0; hdr(); draw();
+  } catch (z) { if (a === "qsub" && $("qz")) $("qz").insertAdjacentHTML("afterbegin", `<div class="msg">${esc(z.m || err(z))}</div>`); S.msg = z.m === "" ? "" : (a === "reg" || a === "comp") && z.code === "permission-denied" ? "تعذّر التسجيل بهذا الكود" : err(z); }
+  S.busy = 0;
+  if ((a === "reg" || a === "comp") && S.msg && auth.currentUser && !S.prof) { const m = S.msg; await loadUser(auth.currentUser); S.msg = m; } // account exists but the code failed: show the "complete" form
+  b.disabled = false; hdr(); draw();
 });
 addEventListener("hashchange", render);
 // Start only after every function above is defined.
 if (cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey)) {
   const app = initializeApp(cfg); auth = getAuth(app); db = getFirestore(app); auth.languageCode = "ar";
-  await loadT();
+  loadT().then(render); // do not block startup on the teachers list
   onAuthStateChanged(auth, u => { if (!S.busy) loadUser(u); });
 }
 hdr(); render();

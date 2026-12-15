@@ -6,49 +6,70 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(me())); }
     function U() { return get(/databases/$(db)/documents/users/$(me())).data; }
     function active() { return U().get('active', true) != false; }
-    function enrolled(c) { return signedIn() && active() && exists(/databases/$(db)/documents/courses/$(c)/students/$(me())); }
+    function sDoc(c) { return get(/databases/$(db)/documents/courses/$(c)/students/$(me())).data; }
+    // Enrolled = has an enrollment doc AND its period (at + days) has not ended. Expiry locks the student automatically.
+    function enrolled(c) { return signedIn() && active()
+      && exists(/databases/$(db)/documents/courses/$(c)/students/$(me()))
+      && request.time < sDoc(c).at + duration.value(sDoc(c).days, 'd'); }
     function teacherOf(c) { return signedIn() && active() && U().role == 'teacher'
       && U().teacherId == get(/databases/$(db)/documents/courses/$(c)).data.teacherId; }
 
-    // Admin = a doc admins/{uid} created by hand in the console. Nobody can write it from the client.
+    function parentOf(c, s) { return signedIn() && active() && U().role == 'parent' && U().studentUid == s && U().courseId == c; }
+    function rc(code) { return get(/databases/$(db)/documents/regCodes/$(code)).data; }
+
     match /admins/{id} { allow read: if signedIn() && me() == id; allow write: if false; }
 
-    // Registration codes. The doc id is the code. Signed-in users may GET one (they must know it);
-    // only the admin can list, create or delete them.
+    // Registration / renewal codes. Doc id = the code. Signed-in users may GET one (they must know it).
     match /regCodes/{code} {
       allow get: if signedIn();
       allow list, delete: if isAdmin();
-      allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher'] && request.resource.data.used == false
-        && request.resource.data.keys().hasOnly(['role', 'label', 'teacherId', 'courseId', 'used', 'usedBy', 'usedAt', 'createdAt']);
-      // Burning a code: only once, only by the user whose profile is created in the same batch with this code.
+      allow create: if isAdmin() && request.resource.data.role in ['student', 'teacher', 'parent'] && request.resource.data.used == false
+        && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 1000
+        && request.resource.data.keys().hasOnly(['role', 'label', 'teacherId', 'courseId', 'studentCode', 'days', 'used', 'usedBy', 'usedAt', 'createdAt']);
+      // Burn once. A student code is burned together with that student's enrollment doc (new or renewed);
+      // a teacher code together with the teacher's profile.
       allow update: if isAdmin() || (signedIn() && resource.data.used == false
         && request.resource.data.used == true && request.resource.data.usedBy == me()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
-        && getAfter(/databases/$(db)/documents/users/$(me())).data.code == code
-        && getAfter(/databases/$(db)/documents/users/$(me())).data.role == resource.data.role);
+        && ((resource.data.role == 'student'
+              && getAfter(/databases/$(db)/documents/courses/$(resource.data.courseId)/students/$(me())).data.code == code)
+            || (resource.data.role == 'teacher'
+              && getAfter(/databases/$(db)/documents/users/$(me())).data.code == code
+              && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'teacher')
+            || (resource.data.role == 'parent'
+              && getAfter(/databases/$(db)/documents/users/$(me())).data.code == code
+              && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'parent')));
     }
 
-    // A profile is created only with an unused code of the same role. The student's course and the
-    // teacher's identity come from the code, not from the client.
     match /users/{uid} {
       allow read: if signedIn() && (me() == uid || isAdmin());
+      // Student -> course from the code. Teacher -> teacherId from the code. Parent -> the course and the
+      // student's uid, taken from the student code that this parent code is paired with (that student must
+      // already be registered).
       allow create: if signedIn() && me() == uid
-        && request.resource.data.role in ['student', 'teacher']
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'courseId', 'teacherId'])
-        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
-        && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == request.resource.data.role
+        && request.resource.data.role in ['student', 'teacher', 'parent']
+        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'courseId', 'teacherId', 'studentUid'])
+        && rc(request.resource.data.code).used == false
+        && rc(request.resource.data.code).role == request.resource.data.role
         && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me()
         && (request.resource.data.role == 'student'
-            ? request.resource.data.courseId == get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId
-            : request.resource.data.teacherId == get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.teacherId);
+            ? request.resource.data.courseId == rc(request.resource.data.code).courseId
+            : request.resource.data.role == 'teacher'
+              ? request.resource.data.teacherId == rc(request.resource.data.code).teacherId
+              : (request.resource.data.courseId == rc(request.resource.data.code).courseId
+                 && request.resource.data.studentUid == rc(rc(request.resource.data.code).studentCode).usedBy
+                 && request.resource.data.studentUid != null));
       allow update: if signedIn() && me() == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone']);
       allow write: if isAdmin();
     }
 
-    // Teachers are public to read; only the admin writes.
-    match /teachers/{t} { allow read: if true; allow write: if isAdmin(); }
+    // Public: teacher card and the priced course offers shown on the shareable teacher page.
+    match /teachers/{t} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /offers/{o} { allow read: if true; allow write: if isAdmin(); }
+    }
 
-    // Courses and lessons: the enrolled student, the owning teacher, or the admin. Only the admin writes.
     match /courses/{c} {
       allow read: if isAdmin() || enrolled(c) || teacherOf(c);
       allow write: if isAdmin();
@@ -56,16 +77,39 @@ service cloud.firestore {
         allow read: if isAdmin() || enrolled(c) || teacherOf(c);
         allow write: if isAdmin();
       }
-      // Enrollment is created only in the registration batch, for the course written in the user's profile.
       match /students/{s} {
-        allow read: if signedIn() && (me() == s || isAdmin() || teacherOf(c));
+        allow read: if signedIn() && (me() == s || isAdmin() || teacherOf(c) || parentOf(c, s));
+        // First enrollment: only in the registration batch.
         allow create: if signedIn() && me() == s
-          && request.resource.data.keys().hasOnly(['name', 'at', 'code'])
+          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days'])
+          && request.resource.data.at == request.time
           && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'student'
           && getAfter(/databases/$(db)/documents/users/$(me())).data.courseId == c
-          && getAfter(/databases/$(db)/documents/users/$(me())).data.code == request.resource.data.code
-          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c;
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.days == request.resource.data.days
+          && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me();
+        // Renewal: a new unused code for the same course restarts the period.
+        allow update: if signedIn() && me() == s && active()
+          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days'])
+          && request.resource.data.at == request.time
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == 'student'
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.courseId == c
+          && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.days == request.resource.data.days
+          && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me();
         allow write: if isAdmin();
+
+        // Lesson completion + quiz score. Written by the enrolled student; read by the student, the teacher, the admin.
+        match /progress/{l} {
+          allow read: if signedIn() && (me() == s || isAdmin() || teacherOf(c) || parentOf(c, s));
+          allow create, update: if signedIn() && me() == s && enrolled(c)
+            && request.resource.data.keys().hasOnly(['score', 'total', 'at', 'title'])
+            && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 120))
+            && request.resource.data.score is int && request.resource.data.total is int
+            && request.resource.data.score >= 0 && request.resource.data.score <= request.resource.data.total
+            && request.resource.data.at == request.time;
+          allow write: if isAdmin();
+        }
       }
     }
   }
