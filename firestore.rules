@@ -14,6 +14,11 @@ service cloud.firestore {
     function teacherOf(c) { return signedIn() && active() && U().role == 'teacher'
       && U().teacherId == get(/databases/$(db)/documents/courses/$(c)).data.teacherId; }
 
+    function ownTeacher(t) { return signedIn() && active() && U().role == 'teacher' && U().teacherId == t; }
+    function validLesson(d) { return d.keys().hasOnly(['title', 'order', 'url', 'quiz', 'thumb'])
+      && d.title is string && d.title.size() > 0 && d.title.size() < 120
+      && (!('thumb' in d) || d.thumb.size() < 250000)
+      && d.url.matches('https://(www\\.|m\\.)?(youtube\\.com|youtu\\.be|drive\\.google\\.com)/.*'); }
     function parentOf(c, s) { return signedIn() && active() && U().role == 'parent' && U().studentUid == s && U().courseId == c; }
     function rc(code) { return get(/databases/$(db)/documents/regCodes/$(code)).data; }
 
@@ -48,10 +53,13 @@ service cloud.firestore {
       // already be registered).
       allow create: if signedIn() && me() == uid
         && request.resource.data.role in ['student', 'teacher', 'parent']
-        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'courseId', 'teacherId', 'studentUid'])
+        && request.resource.data.keys().hasOnly(['name', 'role', 'phone', 'code', 'courseId', 'teacherId', 'studentUid', 'stage', 'grade'])
         && rc(request.resource.data.code).used == false
         && rc(request.resource.data.code).role == request.resource.data.role
         && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me()
+        && (request.resource.data.role != 'student' || (request.resource.data.stage in ['primary', 'prep', 'secondary']
+            && request.resource.data.grade is int && request.resource.data.grade >= 1
+            && request.resource.data.grade <= (request.resource.data.stage == 'primary' ? 6 : 3)))
         && (request.resource.data.role == 'student'
             ? request.resource.data.courseId == rc(request.resource.data.code).courseId
             : request.resource.data.role == 'teacher'
@@ -64,10 +72,27 @@ service cloud.firestore {
     }
 
     // Public: teacher card and the priced course offers shown on the shareable teacher page.
+    // Teachers: public card, priced offers and the lesson OUTLINE (titles + thumbnails, no links) are public.
+    // A teacher edits only their own page; the admin edits everything.
     match /teachers/{t} {
       allow read: if true;
       allow write: if isAdmin();
-      match /offers/{o} { allow read: if true; allow write: if isAdmin(); }
+      allow update: if ownTeacher(t) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'bio', 'photoUrl', 'whatsapp'])
+        && (!('photoUrl' in request.resource.data) || request.resource.data.photoUrl.size() < 250000);
+      match /offers/{o} {
+        allow read: if true;
+        allow write: if isAdmin();
+        allow create, update: if ownTeacher(t) && request.resource.data.keys().hasOnly(['title', 'price', 'desc', 'order', 'thumb'])
+          && (!('thumb' in request.resource.data) || request.resource.data.thumb.size() < 250000);
+        allow delete: if ownTeacher(t);
+      }
+      match /outline/{o} {
+        allow read: if true;
+        allow write: if isAdmin();
+        allow create, update: if ownTeacher(t) && request.resource.data.keys().hasOnly(['title', 'order', 'cid', 'course', 'thumb'])
+          && (!('thumb' in request.resource.data) || request.resource.data.thumb.size() < 250000);
+        allow delete: if ownTeacher(t);
+      }
     }
 
     match /courses/{c} {
@@ -76,12 +101,15 @@ service cloud.firestore {
       match /lessons/{l} {
         allow read: if isAdmin() || enrolled(c) || teacherOf(c);
         allow write: if isAdmin();
+        // The course's teacher has full control over their own lessons.
+        allow create, update: if teacherOf(c) && validLesson(request.resource.data);
+        allow delete: if teacherOf(c);
       }
       match /students/{s} {
         allow read: if signedIn() && (me() == s || isAdmin() || teacherOf(c) || parentOf(c, s));
         // First enrollment: only in the registration batch.
         allow create: if signedIn() && me() == s
-          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days'])
+          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days', 'phone', 'grade'])
           && request.resource.data.at == request.time
           && getAfter(/databases/$(db)/documents/users/$(me())).data.role == 'student'
           && getAfter(/databases/$(db)/documents/users/$(me())).data.courseId == c
@@ -90,7 +118,7 @@ service cloud.firestore {
           && getAfter(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.usedBy == me();
         // Renewal: a new unused code for the same course restarts the period.
         allow update: if signedIn() && me() == s && active()
-          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days'])
+          && request.resource.data.keys().hasOnly(['name', 'at', 'code', 'days', 'phone', 'grade'])
           && request.resource.data.at == request.time
           && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.used == false
           && get(/databases/$(db)/documents/regCodes/$(request.resource.data.code)).data.role == 'student'
